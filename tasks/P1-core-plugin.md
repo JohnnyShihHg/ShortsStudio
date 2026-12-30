@@ -144,7 +144,7 @@
 
 ### P1-13 剪映草稿輸出與 ④ 交付畫面
 - 狀態：todo
-- 依賴：P1-11、P1-12、P0-07
+- 依賴：P1-11、P1-12、P0-07a、P0-07b
 - 估時：4 天
 - 參考：ADR-0008、docs/03 §9、P0-07 報告
 - 產出：`stages/deliver/capcut/`（骨架範本產生器：`draft_content.json` + `draft_meta_info.json`、微秒影格整數對齊、**將段落 `shots[]` 自動展開為剪映主軌無縫相接 `segment`**、字幕模糊遮罩、`fit_blur` 背景、口白與裁切配樂軌、系列樣式字幕軌、**獨立最上層台標軌**）、`ui/src/views/deliver/`（海報成品預覽、「放進剪映」主按鈕、輸出路徑提示）
