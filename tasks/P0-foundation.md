@@ -13,7 +13,7 @@
   - `ui/`（pnpm＋Vite＋React＋TS 骨架）
   - `scripts/setup-dev.ps1`（安裝 uv、下載開發用 ffmpeg 到 `vendor/`、`uv sync`、`pnpm install`）
   - `scripts/check.ps1`（ruff、pyright、pytest、ui 型別檢查與測試）
-  - git 初始化與第一個 commit；更新 AGENTS.md「常用指令」
+  - `.gitattributes`（統一換行）；更新 AGENTS.md「常用指令」（git 已於 2026-12-30 初始化）
 - 驗收：
   - [ ] 在開發機執行 `scripts\setup-dev.ps1` 後 `scripts\check.ps1` 全綠
   - [ ] `uv run shorts-studio-engine --version` 可執行
