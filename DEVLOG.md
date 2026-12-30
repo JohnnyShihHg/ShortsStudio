@@ -2,6 +2,12 @@
 
 新紀錄加在最上方。格式：`## YYYY-MM-DD｜任務 ID｜摘要`，內容寫做了什麼、問題、後續注意。
 
+## 2026-12-30｜P0-04｜唯讀歷史資料集清單與《天秤之下》盤點完成
+
+- 做了什麼：新增 `scripts/build-dataset.ps1` 與 `scripts/build_dataset.py`（嚴格唯讀 API、不複製 `.mp4/.mov/.mp3/.wav`、小檔上限 5 MB 單向快取至 `dataset/cache/`），產出 `dataset/manifest.json`（涵蓋 10 集：外送鬼訂單、天空無僥倖、三國暗影錄、傷痕開成花、月桂樹神話、特平案、亡靈書審判／天秤之下，另附玫瑰塔之春、民俗禁忌譚、飛天內褲 RAP）與 `docs/spikes/P0-04-dataset.md`。已快取 5 份剪映草稿 JSON／伴隨檔、`Shorts-設定.txt` 與外送鬼訂單／天秤之下小型文件共 93 檔至 `dataset/cache/`（不進 git）。
+- 遇到的問題：(1) 沙盒無網路存取，依規則僅單一 SMB 掃描指令使用 `BypassSandbox: true`；(2) 初版 `referenced_media_hints` 帶入原始 UNC 伺服器與個人資料夾名稱，已改寫 `sanitize_media_hint` 去識別化為 `share_ai_story/`、`<unc_other>/`、`<local>/` 並排除 `Thumbs.db`；(3) 《天秤之下》的既有 SRT 為針對 Short 摘錄對齊的長片時間碼（非全片逐字字幕），`亡靈書審判AI-逐字稿.MP3` 為長片音檔，目前尚未有 Short TTS、剪映草稿或成品 mp4。
+- 後續注意：進行 `P0-07a` 與 `P0-10a` 時直接讀取 `dataset/cache/`；注意 `外送鬼訂單` 草稿原引用的排播無台標長片已移出排播目錄，`三國暗影錄` 長片位於另一共用目錄。
+
 ## 2026-12-30｜ADR-0009｜架構審查收斂：獨立桌面優先、託管官方 CLI OAuth、ToolRegistry 雙接頭與流程瘦身
 
 - 做了什麼：完成全儲存庫架構與可行性審查，經使用者拍板新增 `docs/adr/0009-standalone-cli-oauth-slim-workflow.md`（已接受），並同步更新 `README.md`、`AGENTS.md`、`ADR-0001/0002/0003/0005/0006`、`docs/01`–`08` 與 `tasks/P0`–`P4`。保留夥伴已完成的 `P0-01`、`P0-03`、`P0-05`、`P0-06` 全部程式碼與測試成果；重排 P0 讓 `P0-07`（剪映草稿實測）與 `P0-02`（官方 CLI 連本機 MCP＋雙緩衝影音預覽）無須等待 `P0-04` 最優先執行，並新增 `P0-11` 於進 P1 前一次性原地補齊 Schema v1（豁免 migration）；P1 改按垂直切片推進直接交付獨立桌面視窗外殼，P3 瘦身為企業 API／Vertex AI 直連與自動更新。

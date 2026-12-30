@@ -1,0 +1,898 @@
+{
+  "schema": "dataset-manifest.v1",
+  "generated_at": "2026-12-30T15:16:34.130434+00:00",
+  "readonly_verified": true,
+  "roots": {
+    "share_ai_story": {
+      "description": "【東森AI說故事】唯讀共用資料夾（本機 settings.json 對應，勿寫死於專案內）",
+      "env_var": "SHORTS_STUDIO_SHARE_ROOT"
+    }
+  },
+  "summary": {
+    "total_cases": 10,
+    "published_longform_files_count": 43,
+    "cases_with_capcut_draft": 5,
+    "cases_with_clean_master": 6,
+    "cases_with_logo_master": 7,
+    "cases_with_autosub_srt": 3,
+    "cases_with_short_finished": 7
+  },
+  "shared_config": {
+    "shorts_settings_txt": {
+      "root": "share_ai_story",
+      "path": "YT影片-排播/Shorts-設定.txt",
+      "size_bytes": 337,
+      "mtime": "2026-12-23T08:52:04.337910+00:00"
+    },
+    "logo_guides": [
+      {
+        "root": "share_ai_story",
+        "path": "shorts-壓霸位置-AI.png",
+        "size_bytes": 263248,
+        "mtime": "2026-05-02T08:32:50.703403+00:00"
+      },
+      {
+        "root": "share_ai_story",
+        "path": "shorts-壓霸位置-EBCLOGO.png",
+        "size_bytes": 285683,
+        "mtime": "2026-05-02T08:32:26.356945+00:00"
+      }
+    ]
+  },
+  "cases": [
+    {
+      "id": "waisong-ghost-order",
+      "title": "外送鬼訂單",
+      "status": "short_published",
+      "style": "anime",
+      "master_clean": null,
+      "master_logo": {
+        "root": "share_ai_story",
+        "path": "01 腳本/第5期/1215-外送鬼訂單AI/外送鬼訂單AI-LOGO.mp4",
+        "size_bytes": 635881575,
+        "mtime": "2026-12-10T06:15:42.792934+00:00"
+      },
+      "script_docx": {
+        "root": "share_ai_story",
+        "path": "01 腳本/第5期/1215-外送鬼訂單AI/外送員的高額小費.docx",
+        "size_bytes": 20173,
+        "mtime": "2026-08-12T02:48:20.284180+00:00"
+      },
+      "short_narration_txt": [
+        {
+          "root": "share_ai_story",
+          "path": "01 腳本/第5期/1215-外送鬼訂單AI/外送鬼訂單AI-shorts-01.txt",
+          "size_bytes": 543,
+          "mtime": "2026-12-25T08:05:49.615147+00:00"
+        }
+      ],
+      "voiceover_mp3": {
+        "mode": "single",
+        "files": [
+          {
+            "root": "share_ai_story",
+            "path": "01 腳本/第5期/1215-外送鬼訂單AI/外送鬼訂單AI-shorts-01-1214.MP3",
+            "size_bytes": 1105970,
+            "mtime": "2026-12-23T08:43:47.909032+00:00"
+          }
+        ]
+      },
+      "bgm_mp3": null,
+      "autosub_srt": {
+        "root": "share_ai_story",
+        "path": "01 腳本/第5期/1215-外送鬼訂單AI/外送鬼訂單AI-shorts-01-1214(1)_sub.srt",
+        "size_bytes": 1421,
+        "mtime": "2026-12-24T07:56:24.935268+00:00"
+      },
+      "autosub_ass": null,
+      "longform_audio_mp3": null,
+      "capcut_draft_dir": {
+        "root": "share_ai_story",
+        "path": "01 腳本/第5期/1215-外送鬼訂單AI/外送鬼訂單AI-shorts-01-1214",
+        "has_draft_content": true,
+        "has_draft_meta_info": true,
+        "has_crypto_key_store": false,
+        "app_version": "9.9.0",
+        "last_modified_app_version": "10.0.0",
+        "new_version": "197.0.0",
+        "canvas": {
+          "ratio": "9:16",
+          "width": 1080,
+          "height": 1920
+        },
+        "fps": 30.0,
+        "duration_ms": 102000,
+        "draft_content_encrypted": false,
+        "referenced_media_hints": [
+          "share_ai_story/YT影片-排播/外送員的高額小費-蔡林翰.mp4",
+          "share_ai_story/YT影片-排播/下載/Rider_moving_down_dark_lane_3e856e3d.mp4",
+          "share_ai_story/YT影片-排播/Send Anywhere (2026-12-14 16-31-24)/外送員視角_人影_近景_1080x1920.png",
+          "<local>/eb1997cbc33497040288166235d919b0.mp4",
+          "share_ai_story/YT影片-排播/Send Anywhere (2026-12-14 16-31-24)/外送員視角_人影_遠景_1080x1920.png"
+        ]
+      },
+      "short_finished_mp4": [
+        {
+          "root": "share_ai_story",
+          "path": "01 腳本/第5期/1215-外送鬼訂單AI/外送鬼訂單AI-shorts-ep1-OK.mp4",
+          "size_bytes": 51173350,
+          "mtime": "2026-12-25T09:15:06.302186+00:00"
+        },
+        {
+          "root": "share_ai_story",
+          "path": "01 腳本/第5期/1215-外送鬼訂單AI/外送鬼訂單AI-shorts-ep1-OK-LOGO.mp4",
+          "size_bytes": 51112109,
+          "mtime": "2026-12-25T09:20:40.198710+00:00"
+        },
+        {
+          "root": "share_ai_story",
+          "path": "01 腳本/第5期/1215-外送鬼訂單AI/外送鬼訂單AI-shorts-01-1223.mp4",
+          "size_bytes": 63660925,
+          "mtime": "2026-12-23T08:00:43.188696+00:00"
+        }
+      ],
+      "supplemental_assets": [
+        {
+          "root": "share_ai_story",
+          "path": "01 腳本/第5期/1215-外送鬼訂單AI/外送鬼訂單AI-shorts-01-補/Rider_moving_down_dark_lane_1b2005d2.mp4",
+          "size_bytes": 8476011,
+          "mtime": "2026-12-14T00:39:00+00:00"
+        },
+        {
+          "root": "share_ai_story",
+          "path": "01 腳本/第5期/1215-外送鬼訂單AI/外送鬼訂單AI-shorts-01-補/Rider_moving_down_dark_lane_3e856e3d.mp4",
+          "size_bytes": 11139897,
+          "mtime": "2026-12-14T09:06:22.424059+00:00"
+        },
+        {
+          "root": "share_ai_story",
+          "path": "01 腳本/第5期/1215-外送鬼訂單AI/外送鬼訂單AI-shorts-01-補/外送員視角_人影_中景_1080x1920.png",
+          "size_bytes": 2607770,
+          "mtime": "2026-12-14T08:32:07.638042+00:00"
+        },
+        {
+          "root": "share_ai_story",
+          "path": "01 腳本/第5期/1215-外送鬼訂單AI/外送鬼訂單AI-shorts-01-補/外送員視角_人影_近景_1080x1920.png",
+          "size_bytes": 2297595,
+          "mtime": "2026-12-14T08:32:07.700004+00:00"
+        },
+        {
+          "root": "share_ai_story",
+          "path": "01 腳本/第5期/1215-外送鬼訂單AI/外送鬼訂單AI-shorts-01-補/外送員視角_人影_遠景_1080x1920.png",
+          "size_bytes": 2395003,
+          "mtime": "2026-12-14T08:32:07.752054+00:00"
+        }
+      ],
+      "notes": "主參考案例（CapCut 9.9.0/10.0.0）；草稿原引用排播目錄之無台標長片，現已移出排播目錄故 master_clean 為 null。"
+    },
+    {
+      "id": "sky-no-fluke",
+      "title": "天空無僥倖",
+      "status": "short_published",
+      "style": "other",
+      "master_clean": {
+        "root": "share_ai_story",
+        "path": "YT影片-已上架/0830-天空無僥倖-漢境.mp4",
+        "size_bytes": 732374512,
+        "mtime": "2026-07-29T09:28:46.875312+00:00"
+      },
+      "master_logo": {
+        "root": "share_ai_story",
+        "path": "YT影片-已上架/0830-天空無僥倖AI-LOGO.mp4",
+        "size_bytes": 734388364,
+        "mtime": "2026-08-25T08:34:54.399625+00:00"
+      },
+      "script_docx": {
+        "root": "share_ai_story",
+        "path": "01 腳本/第3期-0329/0830-天空無僥倖AI/天空沒有僥倖 失控航線 角色貫穿版腳本.docx",
+        "size_bytes": 21683,
+        "mtime": "2026-05-03T06:39:13.769169+00:00"
+      },
+      "short_narration_txt": [
+        {
+          "root": "share_ai_story",
+          "path": "03 shorts/YTshorts-已上架/天空無僥倖AI-shorts/天空沒有僥倖AI-shorts.txt",
+          "size_bytes": 796,
+          "mtime": "2026-08-28T09:40:18.646126+00:00"
+        },
+        {
+          "root": "share_ai_story",
+          "path": "03 shorts/YTshorts-已上架/天空無僥倖AI-shorts/天空沒有僥倖AI-口白.txt",
+          "size_bytes": 4524,
+          "mtime": "2026-08-27T09:23:21.550146+00:00"
+        }
+      ],
+      "voiceover_mp3": {
+        "mode": "multi_segment",
+        "files": [
+          {
+            "root": "share_ai_story",
+            "path": "03 shorts/YTshorts-已上架/天空無僥倖AI-shorts/直到現在，這個時代徹底顛覆了飛行的門檻-Casual_Guide.mp3",
+            "size_bytes": 264612,
+            "mtime": "2026-08-28T05:08:22.560778+00:00"
+          },
+          {
+            "root": "share_ai_story",
+            "path": "03 shorts/YTshorts-已上架/天空無僥倖AI-shorts/無人機，就成了從天而降的未爆彈.mp3",
+            "size_bytes": 388746,
+            "mtime": "2026-08-28T03:30:11.316695+00:00"
+          }
+        ]
+      },
+      "bgm_mp3": {
+        "root": "share_ai_story",
+        "path": "03 shorts/YTshorts-已上架/天空無僥倖AI-shorts/Ticking Blackout.mp3",
+        "size_bytes": 2402173,
+        "mtime": "2026-08-28T09:37:50.330958+00:00"
+      },
+      "autosub_srt": null,
+      "autosub_ass": null,
+      "longform_audio_mp3": {
+        "root": "share_ai_story",
+        "path": "YT影片-已上架/0830-天空無僥倖 漢境_128k.mp3",
+        "size_bytes": 7788173,
+        "mtime": "2026-08-27T09:15:31.145971+00:00"
+      },
+      "capcut_draft_dir": {
+        "root": "share_ai_story",
+        "path": "03 shorts/YTshorts-已上架/天空無僥倖AI-shorts/0827-天空無僥倖AI-shorts-剪映",
+        "has_draft_content": true,
+        "has_draft_meta_info": true,
+        "has_crypto_key_store": true,
+        "app_version": "9.2.0",
+        "last_modified_app_version": "9.3.0",
+        "new_version": "183.0.0",
+        "canvas": {
+          "ratio": "custom",
+          "width": 1080,
+          "height": 1350
+        },
+        "fps": 30.0,
+        "duration_ms": 37133,
+        "draft_content_encrypted": false,
+        "referenced_media_hints": [
+          "<draft>/Resources/combination/5481ABC0-9FE2-42ea-A20C-E311B95795A9_video.mp4",
+          "share_ai_story/YT影片-排播/天空無僥倖-漢境.mp4",
+          "share_ai_story/YT影片-排播/Drone_descending_over_urban_city…_202608281135.mp4",
+          "<draft>/Resources/combination/FE75859B-6A0C-413b-9215-B2AE2F9733BA_video.mp4"
+        ]
+      },
+      "short_finished_mp4": [
+        {
+          "root": "share_ai_story",
+          "path": "03 shorts/YTshorts-已上架/天空無僥倖AI-shorts/0827-2.mp4",
+          "size_bytes": 47782574,
+          "mtime": "2026-08-28T09:26:47.331159+00:00"
+        },
+        {
+          "root": "share_ai_story",
+          "path": "03 shorts/YTshorts-已上架/天空無僥倖AI-shorts/0827-3配樂.mp4",
+          "size_bytes": 47942020,
+          "mtime": "2026-08-28T09:49:00.773089+00:00"
+        },
+        {
+          "root": "share_ai_story",
+          "path": "03 shorts/YTshorts-已上架/天空無僥倖AI-shorts/0827-4-LOGO.mp4",
+          "size_bytes": 47963429,
+          "mtime": "2026-08-28T09:59:13.324276+00:00"
+        },
+        {
+          "root": "share_ai_story",
+          "path": "03 shorts/YTshorts-已上架/天空無僥倖AI-shorts/0828-1.mp4",
+          "size_bytes": 8038854,
+          "mtime": "2026-08-28T06:42:32.366086+00:00"
+        }
+      ],
+      "supplemental_assets": [
+        {
+          "root": "share_ai_story",
+          "path": "03 shorts/YTshorts-已上架/天空無僥倖AI-shorts/Drone_crashing_on_asphalt_street_202608281133.mp4",
+          "size_bytes": 10901549,
+          "mtime": "2026-08-28T03:33:56.122904+00:00"
+        },
+        {
+          "root": "share_ai_story",
+          "path": "03 shorts/YTshorts-已上架/天空無僥倖AI-shorts/Drone_descending_over_urban_city…_202608281135.mp4",
+          "size_bytes": 15437540,
+          "mtime": "2026-08-28T03:35:17.143087+00:00"
+        },
+        {
+          "root": "share_ai_story",
+          "path": "03 shorts/YTshorts-已上架/天空無僥倖AI-shorts/Drone_tumbling_and_falling_1080p_202608281135.mp4",
+          "size_bytes": 9557934,
+          "mtime": "2026-08-28T03:35:14.707661+00:00"
+        },
+        {
+          "root": "share_ai_story",
+          "path": "03 shorts/YTshorts-已上架/天空無僥倖AI-shorts/Drone_wreckage_on_rooftop_patio_202608281134.mp4",
+          "size_bytes": 30084805,
+          "mtime": "2026-08-28T03:34:31.706219+00:00"
+        }
+      ],
+      "notes": "多檔分句 TTS 配音（含 Casual_Guide 檔名）與配樂 Ticking Blackout.mp3；畫布 1080×1350（4:5 custom），含 4 段 Veo 無人機補鏡與模糊遮罩疊加軌。"
+    },
+    {
+      "id": "sanguo-shadow",
+      "title": "三國暗影錄",
+      "status": "short_published",
+      "style": "anime",
+      "master_clean": null,
+      "master_logo": {
+        "root": "share_ai_story",
+        "path": "01 腳本/第5期/1114-三國暗影錄AI/三國暗影錄AI-LOGO.mp4",
+        "size_bytes": 1118388930,
+        "mtime": "2026-11-13T09:21:17.450889+00:00"
+      },
+      "script_docx": {
+        "root": "share_ai_story",
+        "path": "01 腳本/第5期/1114-三國暗影錄AI/《三國暗影錄：萬里歸蜀》.docx",
+        "size_bytes": 19699,
+        "mtime": "2026-07-30T04:14:16.813159+00:00"
+      },
+      "short_narration_txt": [
+        {
+          "root": "share_ai_story",
+          "path": "01 腳本/第5期/1114-三國暗影錄AI/三國暗影錄-shorts-1-口白.txt",
+          "size_bytes": 1357,
+          "mtime": "2026-11-13T08:53:13.373638+00:00"
+        },
+        {
+          "root": "share_ai_story",
+          "path": "01 腳本/第5期/1114-三國暗影錄AI/三國暗影錄AI-Shorts-EP02.txt",
+          "size_bytes": 5487,
+          "mtime": "2026-11-16T09:46:00.079597+00:00"
+        },
+        {
+          "root": "share_ai_story",
+          "path": "01 腳本/第5期/1114-三國暗影錄AI/三國暗影錄AI-口白.txt",
+          "size_bytes": 5566,
+          "mtime": "2026-11-16T09:58:50.943066+00:00"
+        }
+      ],
+      "voiceover_mp3": {
+        "mode": "single",
+        "files": [
+          {
+            "root": "share_ai_story",
+            "path": "01 腳本/第5期/1114-三國暗影錄AI/三國暗影錄AI-旁白-世人都笑廖化平庸.mp3",
+            "size_bytes": 148837,
+            "mtime": "2026-11-13T04:21:59.833555+00:00"
+          }
+        ]
+      },
+      "bgm_mp3": null,
+      "autosub_srt": null,
+      "autosub_ass": null,
+      "longform_audio_mp3": {
+        "root": "share_ai_story",
+        "path": "01 腳本/第5期/1114-三國暗影錄AI/三國暗影錄AI-mp3版.MP3",
+        "size_bytes": 17598221,
+        "mtime": "2026-11-16T06:14:04.142804+00:00"
+      },
+      "capcut_draft_dir": {
+        "root": "share_ai_story",
+        "path": "01 腳本/第5期/1114-三國暗影錄AI/1116-三國暗影錄AI-Shorts-ep02",
+        "has_draft_content": true,
+        "has_draft_meta_info": true,
+        "has_crypto_key_store": true,
+        "app_version": "9.7.1",
+        "last_modified_app_version": "9.8.0",
+        "new_version": "193.0.0",
+        "canvas": {
+          "ratio": "9:16",
+          "width": 1080,
+          "height": 1920
+        },
+        "fps": 30.0,
+        "duration_ms": 76900,
+        "draft_content_encrypted": false,
+        "referenced_media_hints": [
+          "<unc_other>/《三國暗影錄：萬里歸蜀》-黃浩哲-完整.mp4",
+          "<draft>/Resources/combination/E32A071A-E277-4e6a-AEA1-A55C7905D2EB_video.mp4",
+          "<local>/EBC logo.png"
+        ]
+      },
+      "short_finished_mp4": [
+        {
+          "root": "share_ai_story",
+          "path": "01 腳本/第5期/1114-三國暗影錄AI/1116-三國暗影錄AI-Shorts-ep02-OK.mp4",
+          "size_bytes": 114928260,
+          "mtime": "2026-11-18T02:32:01.564145+00:00"
+        },
+        {
+          "root": "share_ai_story",
+          "path": "01 腳本/第5期/1114-三國暗影錄AI/1116-三國暗影錄AI-Shorts-ep02-OK-2.mp4",
+          "size_bytes": 114928370,
+          "mtime": "2026-11-18T03:22:42.026607+00:00"
+        },
+        {
+          "root": "share_ai_story",
+          "path": "01 腳本/第5期/1114-三國暗影錄AI/1116-三國暗影錄AI-Shorts-ep02-OK-3.mp4",
+          "size_bytes": 114609911,
+          "mtime": "2026-11-18T03:47:06.026055+00:00"
+        },
+        {
+          "root": "share_ai_story",
+          "path": "01 腳本/第5期/1114-三國暗影錄AI/三國暗影錄AI-shorts-2.mp4",
+          "size_bytes": 191663664,
+          "mtime": "2026-11-13T06:53:13.176613+00:00"
+        },
+        {
+          "root": "share_ai_story",
+          "path": "01 腳本/第5期/1114-三國暗影錄AI/三國暗影錄AI-shorts-3-OK.mp4",
+          "size_bytes": 191720440,
+          "mtime": "2026-11-13T08:49:38.248995+00:00"
+        }
+      ],
+      "supplemental_assets": [
+        {
+          "root": "share_ai_story",
+          "path": "01 腳本/第5期/1114-三國暗影錄AI/01-8S.mp4",
+          "size_bytes": 8112316,
+          "mtime": "2026-11-13T04:12:08.178680+00:00"
+        },
+        {
+          "root": "share_ai_story",
+          "path": "01 腳本/第5期/1114-三國暗影錄AI/02-8S.mp4",
+          "size_bytes": 9710617,
+          "mtime": "2026-11-13T04:14:54.962363+00:00"
+        }
+      ],
+      "notes": "草稿引用之無台標長片位於另一共用目錄，故本根目錄下 master_clean 為 null；含 29 句字幕（Shorts-設定樣式＋泡泡音）、模糊鏡面遮罩與獨立 EBC 台標軌。"
+    },
+    {
+      "id": "scars-bloom",
+      "title": "傷痕開成花",
+      "status": "short_published",
+      "style": "other",
+      "master_clean": {
+        "root": "share_ai_story",
+        "path": "YT影片-已上架/0809-傷痕開成花AI.mp4",
+        "size_bytes": 860638896,
+        "mtime": "2026-08-07T03:06:55.977373+00:00"
+      },
+      "master_logo": null,
+      "script_docx": {
+        "root": "share_ai_story",
+        "path": "01 腳本/第3期-0329/0809-傷痕開成花AI/傷痕開成花AI.docx",
+        "size_bytes": 26171,
+        "mtime": "2026-07-30T10:11:10+00:00"
+      },
+      "short_narration_txt": [],
+      "voiceover_mp3": {
+        "mode": null,
+        "files": []
+      },
+      "bgm_mp3": null,
+      "autosub_srt": {
+        "root": "share_ai_story",
+        "path": "01 腳本/第3期-0329/0809-傷痕開成花AI/傷痕開成花SRT.txt",
+        "size_bytes": 4735,
+        "mtime": "2026-08-12T05:54:18+00:00"
+      },
+      "autosub_ass": null,
+      "longform_audio_mp3": {
+        "root": "share_ai_story",
+        "path": "01 腳本/第3期-0329/0809-傷痕開成花AI/《當傷痕開成花》23歲那年，她的人生被戰爭改寫｜慰安婦阿嬤深埋的記憶｜盧玉婷 創作@newsebc.mp3",
+        "size_bytes": 10389871,
+        "mtime": "2026-08-10T09:51:20+00:00"
+      },
+      "capcut_draft_dir": null,
+      "short_finished_mp4": [
+        {
+          "root": "share_ai_story",
+          "path": "03 shorts/YTshorts-已上架/傷痕開成花AI-shorts/傷痕開成花AI-shorts-ok.mp4",
+          "size_bytes": 45856453,
+          "mtime": "2026-08-14T08:45:20.539866+00:00"
+        },
+        {
+          "root": "share_ai_story",
+          "path": "03 shorts/YTshorts-已上架/傷痕開成花AI-shorts/傷痕開成花AI-shorts-ok-LOGO.mp4",
+          "size_bytes": 45855096,
+          "mtime": "2026-08-14T08:49:30.909225+00:00"
+        },
+        {
+          "root": "share_ai_story",
+          "path": "03 shorts/YTshorts-已上架/傷痕開成花AI-shorts/傷痕開成花AI-shorts-初剪.mp4",
+          "size_bytes": 45859471,
+          "mtime": "2026-08-14T08:08:56.698300+00:00"
+        }
+      ],
+      "supplemental_assets": [],
+      "notes": "已上架 Short 成品齊全，但未保存剪映草稿與獨立 Short 口白 txt。"
+    },
+    {
+      "id": "laurel-myth",
+      "title": "月桂樹神話",
+      "status": "short_published",
+      "style": "anime",
+      "master_clean": {
+        "root": "share_ai_story",
+        "path": "YT影片-已上架/0927-月桂冠神話AI-游亞星new.mp4",
+        "size_bytes": 642702202,
+        "mtime": "2026-07-27T09:08:10.701285+00:00"
+      },
+      "master_logo": {
+        "root": "share_ai_story",
+        "path": "YT影片-已上架/0927-月桂冠神話AI-LOGO.mov",
+        "size_bytes": 700781347,
+        "mtime": "2026-08-31T05:37:17.644522+00:00"
+      },
+      "script_docx": null,
+      "short_narration_txt": [
+        {
+          "root": "share_ai_story",
+          "path": "03 shorts/YTshorts-已上架/月桂樹神話AI-shorts/月桂冠神話AI-shorts.txt",
+          "size_bytes": 0,
+          "mtime": "2026-08-31T09:07:36.109541+00:00"
+        },
+        {
+          "root": "share_ai_story",
+          "path": "01 腳本/第4期-0601/0927-月桂冠神話AI/=月桂之誓 文稿.txt",
+          "size_bytes": 4400,
+          "mtime": "2026-08-02T06:08:14.820372+00:00"
+        }
+      ],
+      "voiceover_mp3": {
+        "mode": null,
+        "files": []
+      },
+      "bgm_mp3": null,
+      "autosub_srt": null,
+      "autosub_ass": null,
+      "longform_audio_mp3": null,
+      "capcut_draft_dir": {
+        "root": "share_ai_story",
+        "path": "03 shorts/YTshorts-已上架/月桂樹神話AI-shorts/月桂樹神話AI-剪映",
+        "has_draft_content": true,
+        "has_draft_meta_info": true,
+        "has_crypto_key_store": false,
+        "app_version": "9.3.0",
+        "last_modified_app_version": "9.4.0",
+        "new_version": "185.0.0",
+        "canvas": {
+          "ratio": "9:16",
+          "width": 1080,
+          "height": 1920
+        },
+        "fps": 30.0,
+        "duration_ms": 669100,
+        "draft_content_encrypted": false,
+        "referenced_media_hints": [
+          "<unc_other>/月桂之誓-游亞星new.mp4"
+        ]
+      },
+      "short_finished_mp4": [],
+      "supplemental_assets": [],
+      "notes": "剪映草稿示範雙軌 fit_blur（底軌放大模糊＋疊加軌 1.0 原比例清晰畫面）及線性遮罩模糊字幕帶。"
+    },
+    {
+      "id": "turpin-case",
+      "title": "特平案",
+      "status": "short_published",
+      "style": "photoreal",
+      "master_clean": {
+        "root": "share_ai_story",
+        "path": "YT影片-已上架/0112-Turping Case-final-Turpin Case - 特平案.mp4",
+        "size_bytes": 581457503,
+        "mtime": "2026-01-12T11:00:09.298891+00:00"
+      },
+      "master_logo": null,
+      "script_docx": null,
+      "short_narration_txt": [
+        {
+          "root": "share_ai_story",
+          "path": "03 shorts/YTshorts-已上架/特平案/特平案-shorts-1-字幕.txt",
+          "size_bytes": 624,
+          "mtime": "2026-04-27T09:39:24+00:00"
+        }
+      ],
+      "voiceover_mp3": {
+        "mode": null,
+        "files": []
+      },
+      "bgm_mp3": null,
+      "autosub_srt": null,
+      "autosub_ass": null,
+      "longform_audio_mp3": null,
+      "capcut_draft_dir": null,
+      "short_finished_mp4": [
+        {
+          "root": "share_ai_story",
+          "path": "03 shorts/YTshorts-已上架/特平案/特平案-shorts-1-OK.mp4",
+          "size_bytes": 52075816,
+          "mtime": "2026-05-05T10:14:31.092131+00:00"
+        },
+        {
+          "root": "share_ai_story",
+          "path": "03 shorts/YTshorts-已上架/特平案/特平案-shorts-1-片段.mp4",
+          "size_bytes": 5272150,
+          "mtime": "2026-04-27T06:23:48+00:00"
+        },
+        {
+          "root": "share_ai_story",
+          "path": "03 shorts/YTshorts-已上架/特平案/特平案-shorts-1.mp4",
+          "size_bytes": 7381427,
+          "mtime": "2026-05-04T09:00:31.811648+00:00"
+        }
+      ],
+      "supplemental_assets": [],
+      "notes": "早期已上架 Short，含逐行字幕口白與成品 mp4，未保存剪映草稿與 docx 劇本。"
+    },
+    {
+      "id": "tianping-judgment",
+      "title": "亡靈書審判（天秤之下：死者之書的審判）",
+      "status": "longform_ready_no_short_draft",
+      "style": "photoreal",
+      "master_clean": {
+        "root": "share_ai_story",
+        "path": "YT影片-排播/亡靈書審判AI/(新)天秤之下：死者之書的審判-鐘梓銘.mp4",
+        "size_bytes": 1430440952,
+        "mtime": "2026-11-17T08:00:09.630000+00:00"
+      },
+      "master_logo": {
+        "root": "share_ai_story",
+        "path": "YT影片-排播/亡靈書審判AI/亡靈書審判AI-LOGO.mp4",
+        "size_bytes": 1160456314,
+        "mtime": "2026-12-03T03:09:10.836915+00:00"
+      },
+      "script_docx": {
+        "root": "share_ai_story",
+        "path": "YT影片-排播/亡靈書審判AI/天秤之下：死者之書(旁白逐字).docx",
+        "size_bytes": 23758,
+        "mtime": "2026-12-28T02:10:04.213685+00:00"
+      },
+      "script_docx_mirrors": [
+        {
+          "root": "share_ai_story",
+          "path": "01 腳本/亡靈書審判AI/天秤之下：死者之書(旁白逐字).docx",
+          "size_bytes": 23758,
+          "mtime": "2026-11-03T03:18:06+00:00"
+        },
+        {
+          "root": "share_ai_story",
+          "path": "01 腳本/第3期-0329/鍾梓銘-亡靈書審判AI/0225-鐘梓銘-東森新聞AI紀錄片發想（鐘梓銘）.docx",
+          "size_bytes": 20689,
+          "mtime": "2026-02-25T02:24:03.324783+00:00"
+        }
+      ],
+      "short_narration_txt": [
+        {
+          "root": "share_ai_story",
+          "path": "YT影片-排播/亡靈書審判AI/亡靈書審判AI-shorts.txt",
+          "size_bytes": 1072,
+          "mtime": "2026-12-28T07:23:27.346992+00:00"
+        },
+        {
+          "root": "share_ai_story",
+          "path": "YT影片-排播/亡靈書審判AI/亡靈書審判AI-shorts-旁白.txt",
+          "size_bytes": 2915,
+          "mtime": "2026-12-28T07:25:12.041247+00:00"
+        },
+        {
+          "root": "share_ai_story",
+          "path": "YT影片-排播/亡靈書審判AI/亡靈書審判AI-shorts-腳本.txt",
+          "size_bytes": 5613,
+          "mtime": "2026-12-28T07:27:31.509255+00:00"
+        },
+        {
+          "root": "share_ai_story",
+          "path": "YT影片-排播/亡靈書審判AI/亡靈書審判AI-shorts-02-旁白.txt",
+          "size_bytes": 0,
+          "mtime": "2026-12-30T06:20:58.135988+00:00"
+        }
+      ],
+      "voiceover_mp3": null,
+      "bgm_mp3": null,
+      "autosub_srt": {
+        "root": "share_ai_story",
+        "path": "YT影片-排播/亡靈書審判AI/(新)天秤之下：死者之書的審判-鐘梓銘_subtitled.srt",
+        "size_bytes": 2165,
+        "mtime": "2026-12-28T05:44:44.054116+00:00"
+      },
+      "autosub_ass": {
+        "root": "share_ai_story",
+        "path": "YT影片-排播/亡靈書審判AI/(新)天秤之下：死者之書的審判-鐘梓銘_subtitled.ass",
+        "size_bytes": 5062,
+        "mtime": "2026-12-28T05:44:44.287341+00:00"
+      },
+      "longform_audio_mp3": {
+        "root": "share_ai_story",
+        "path": "YT影片-排播/亡靈書審判AI/亡靈書審判AI-逐字稿.MP3",
+        "size_bytes": 18271553,
+        "mtime": "2026-11-18T09:39:26.837822+00:00"
+      },
+      "capcut_draft_dir": null,
+      "short_finished_mp4": [],
+      "supplemental_assets": [
+        {
+          "root": "share_ai_story",
+          "path": "YT影片-排播/亡靈書審判AI/El_pesado_del_corazón_en_el_Papiro_de_Hunefer.jpg",
+          "size_bytes": 188617,
+          "mtime": "2026-12-28T07:20:24.207840+00:00"
+        },
+        {
+          "root": "share_ai_story",
+          "path": "YT影片-排播/亡靈書審判AI/亡靈書審判AI-海報-OK-LOGO.jpg",
+          "size_bytes": 2563549,
+          "mtime": "2026-12-30T04:18:43.955776+00:00"
+        }
+      ],
+      "notes": "長片無台標版與有台標版皆已完成；劇本 docx 與既有 AutoSub SRT/ASS 已就緒（SRT 為針對亡靈書審判AI-shorts.txt 摘錄對齊的長片時間碼）。已有 2026-12-28 建立的 Short 腳本/旁白草稿 txt（約 1 分 26 秒），及 2026-12-30 建立的 0-byte 檔亡靈書審判AI-shorts-02-旁白.txt；尚未產出 Short TTS 配音 MP3、剪映草稿或 Short 成品 mp4（亡靈書審判AI-逐字稿.MP3 為長片音檔）。"
+    },
+    {
+      "id": "rose-tower",
+      "title": "玫瑰塔之春",
+      "status": "draft_in_progress",
+      "style": "anime",
+      "master_clean": null,
+      "master_logo": null,
+      "script_docx": null,
+      "short_narration_txt": [
+        {
+          "root": "share_ai_story",
+          "path": "01 腳本/第5期/1205-玫瑰塔之春AI/玫瑰塔之春AI-shorts-01-腳本.txt",
+          "size_bytes": 0,
+          "mtime": "2026-12-03T09:13:55.092097+00:00"
+        },
+        {
+          "root": "share_ai_story",
+          "path": "01 腳本/第5期/1205-玫瑰塔之春AI/高塔裡的春天-口白.txt",
+          "size_bytes": 14346,
+          "mtime": "2026-11-19T07:17:14.802432+00:00"
+        }
+      ],
+      "voiceover_mp3": {
+        "mode": null,
+        "files": []
+      },
+      "bgm_mp3": null,
+      "autosub_srt": null,
+      "autosub_ass": null,
+      "longform_audio_mp3": {
+        "root": "share_ai_story",
+        "path": "01 腳本/第5期/1205-玫瑰塔之春AI/玫瑰塔之春AI-逐字稿.MP3",
+        "size_bytes": 15934952,
+        "mtime": "2026-11-18T09:40:14.900728+00:00"
+      },
+      "capcut_draft_dir": {
+        "root": "share_ai_story",
+        "path": "01 腳本/第5期/1205-玫瑰塔之春AI/1203-玫瑰塔之春AI-剪映",
+        "has_draft_content": true,
+        "has_draft_meta_info": true,
+        "has_crypto_key_store": false,
+        "app_version": "9.9.0",
+        "last_modified_app_version": "9.9.0",
+        "new_version": "195.0.0",
+        "canvas": {
+          "ratio": "original",
+          "width": 1920,
+          "height": 1080
+        },
+        "fps": 30.0,
+        "duration_ms": 177467,
+        "draft_content_encrypted": false,
+        "referenced_media_hints": [
+          "<local>/玫瑰塔之春AI-clip.mp4"
+        ]
+      },
+      "short_finished_mp4": [],
+      "supplemental_assets": [],
+      "notes": "草稿畫布仍為 1920×1080 original（粗剪篩段階段，CapCut 9.9.0，無字幕與配音）。"
+    },
+    {
+      "id": "folk-taboos",
+      "title": "民俗禁忌譚",
+      "status": "short_published",
+      "style": "other",
+      "master_clean": null,
+      "master_logo": {
+        "root": "share_ai_story",
+        "path": "01 腳本/第4期-0601/1012-民俗禁忌譚AI/民俗禁忌譚AI-LOGO.mp4",
+        "size_bytes": 625288954,
+        "mtime": "2026-10-11T08:54:51.237707+00:00"
+      },
+      "script_docx": {
+        "root": "share_ai_story",
+        "path": "01 腳本/第4期-0601/1012-民俗禁忌譚AI/張翌芸-民俗禁忌腳本.docx",
+        "size_bytes": 18427,
+        "mtime": "2026-06-08T08:21:50+00:00"
+      },
+      "short_narration_txt": [
+        {
+          "root": "share_ai_story",
+          "path": "01 腳本/第4期-0601/1012-民俗禁忌譚AI/動物禁忌譚AI.txt",
+          "size_bytes": 511,
+          "mtime": "2026-10-12T10:11:23.909485+00:00"
+        }
+      ],
+      "voiceover_mp3": {
+        "mode": null,
+        "files": []
+      },
+      "bgm_mp3": null,
+      "autosub_srt": null,
+      "autosub_ass": null,
+      "longform_audio_mp3": {
+        "root": "share_ai_story",
+        "path": "01 腳本/第4期-0601/1012-民俗禁忌譚AI/民俗禁忌譚AI-音檔.MP3",
+        "size_bytes": 12192755,
+        "mtime": "2026-09-01T07:48:33.883569+00:00"
+      },
+      "capcut_draft_dir": null,
+      "short_finished_mp4": [
+        {
+          "root": "share_ai_story",
+          "path": "01 腳本/第4期-0601/1012-民俗禁忌譚AI/1012-民俗禁忌譚-shorts/民俗禁忌譚AI.mp4",
+          "size_bytes": 145943660,
+          "mtime": "2026-10-12T06:52:33.826709+00:00"
+        }
+      ],
+      "supplemental_assets": [],
+      "notes": "無剪映草稿；有腳本 docx 與 Short mp4。"
+    },
+    {
+      "id": "flying-underwear-rap",
+      "title": "飛天內褲 RAP",
+      "status": "short_published",
+      "style": "other",
+      "master_clean": {
+        "root": "share_ai_story",
+        "path": "01 腳本/第4期-0601/1101-飛天內褲RAPAI/飛天內褲RAPAI.mp4",
+        "size_bytes": 609162658,
+        "mtime": "2026-08-09T02:37:40+00:00"
+      },
+      "master_logo": {
+        "root": "share_ai_story",
+        "path": "01 腳本/第4期-0601/1101-飛天內褲RAPAI/飛天內褲RAPAI-LOGO.mp4",
+        "size_bytes": 637248874,
+        "mtime": "2026-10-28T08:11:58.467552+00:00"
+      },
+      "script_docx": {
+        "root": "share_ai_story",
+        "path": "01 腳本/第4期-0601/1101-飛天內褲RAPAI/阿公.docx",
+        "size_bytes": 12830,
+        "mtime": "2026-06-17T04:30:48.570000+00:00"
+      },
+      "short_narration_txt": [
+        {
+          "root": "share_ai_story",
+          "path": "01 腳本/第4期-0601/1101-飛天內褲RAPAI/阿公的飛天內褲-口白.txt",
+          "size_bytes": 3068,
+          "mtime": "2026-08-12T03:17:02.834684+00:00"
+        }
+      ],
+      "voiceover_mp3": {
+        "mode": null,
+        "files": []
+      },
+      "bgm_mp3": null,
+      "autosub_srt": null,
+      "autosub_ass": null,
+      "longform_audio_mp3": null,
+      "capcut_draft_dir": null,
+      "short_finished_mp4": [
+        {
+          "root": "share_ai_story",
+          "path": "01 腳本/第4期-0601/1101-飛天內褲RAPAI/飛天內褲RAPAI-shorts/飛天內褲RAPAI-shorts-上字.mp4",
+          "size_bytes": 84087528,
+          "mtime": "2026-10-29T08:13:50.977371+00:00"
+        },
+        {
+          "root": "share_ai_story",
+          "path": "01 腳本/第4期-0601/1101-飛天內褲RAPAI/飛天內褲RAPAI-shorts/飛天內褲RAPAI-shorts-上字-LOGO.mp4",
+          "size_bytes": 84140633,
+          "mtime": "2026-10-29T08:21:30.442781+00:00"
+        },
+        {
+          "root": "share_ai_story",
+          "path": "01 腳本/第4期-0601/1101-飛天內褲RAPAI/飛天內褲RAPAI-shorts/飛天內褲RAPAI-shorts.mp4",
+          "size_bytes": 83947631,
+          "mtime": "2026-10-29T02:33:05.111634+00:00"
+        }
+      ],
+      "supplemental_assets": [],
+      "notes": "含無 LOGO／有 LOGO 長片與 Short 成品，無剪映草稿。"
+    }
+  ]
+}
