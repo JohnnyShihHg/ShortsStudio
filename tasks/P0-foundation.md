@@ -77,7 +77,7 @@
   - [x] 產生一份新測試草稿資料夾至 `spikes/capcut/out/`（含 3 段無縫相接片段［其中 1 段為 `fit_blur`］＋燒入字幕模糊遮罩＋1 段口白＋1 段裁切長度的配樂＋3 句字幕＋獨立台標軌），通過讀取器反向解析與影格無縫檢查
 
 ### P0-10a 紙上試做包產出：《天秤之下》（供同事檢視）
-- 狀態：todo
+- 狀態：done
 - 依賴：P0-04、P0-07a
 - 估時：1 天（AI 執行約 18 分鐘）
 - 參考：docs/08-ux-design.md、docs/questions-for-editor.md
@@ -89,8 +89,8 @@
   4. （加分）若長片與參考音軌齊備，以 `P0-07a` 產生器一併產出一份《天秤之下》初版剪映草稿骨架預覽。
 - 備註：解析 `.docx` 可直接使用 Python 標準庫 `zipfile` + `xml.etree.ElementTree` 讀取 `word/document.xml`，無須連外網安裝額外套件。
 - 驗收：
-  - [ ] `design/pilot/tianping/` 內口白 2 版、TTS 複製稿、縮圖與海報風 HTML 預覽頁皆完整產出且未進入 git 追蹤
-  - [ ] 口白符合一行 4–9 字、約 22–28 句、不破梗原則
+  - [x] `design/pilot/tianping/` 內口白 2 版、TTS 複製稿、縮圖與海報風 HTML 預覽頁皆完整產出且未進入 git 追蹤
+  - [x] 口白符合一行 4–9 字、約 22–28 句、不破梗原則
 
 ---
 

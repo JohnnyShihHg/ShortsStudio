@@ -86,7 +86,7 @@
 ## 5. 明天 `P0-07b` 實機驗證步驟（交由使用者帶去同事電腦）
 
 1. 將整個資料夾 `C:\ShortsStudio\spikes\capcut\out\ShortsStudio-Test-v1\` 複製到同事電腦：
-   `C:\Users\etuser\AppData\Local\CapCut\User Data\Projects\com.lveditor.draft\ShortsStudio-Test-v1\`
+   `C:\Users\<使用者帳號>\AppData\Local\CapCut\User Data\Projects\com.lveditor.draft\ShortsStudio-Test-v1\`
 2. 打開 CapCut Desktop（並記錄右上角／「關於」的精確版本號 → 回填 `Q17`）。
 3. 檢查首頁是否出現 `ShortsStudio-Test-v1` 草稿，點開後逐項確認：
    - [ ] 3 段主軌片段無黑格跳接、無遺失媒體提示（`##_draftpath_placeholder_` 可正常解析）

@@ -2,6 +2,12 @@
 
 新紀錄加在最上方。格式：`## YYYY-MM-DD｜任務 ID｜摘要`，內容寫做了什麼、問題、後續注意。
 
+## 2026-12-30｜P0-10a｜《天秤之下》紙上試做包與初版剪映草稿預覽完成
+
+- 做了什麼：以 Python 標準庫（`zipfile` + `xml.etree.ElementTree`）解析快取之《天秤之下：死者之書(旁白逐字).docx》搭配既有 AutoSub SRT，並以 `vendor/ffmpeg` 唯讀抽樣擷取 16 張關鍵影格縮圖（`design/pilot/tianping/thumbs/`）。於 gitignored 的 `design/pilot/tianping/` 產出 2 版不破梗 Short 口白（版本 A 第一人稱 26 句／約 39.6s、版本 B 禁忌規則 25 句／約 38.6s，逐句驗證 4–9 字且無結局暴雷）、自然標點 TTS 複製稿、`proposal.json`、符合 `docs/08` 明亮電影海報風格的單檔靜態 HTML 簡報 `index.html`（1.07 MB，內嵌 12 張 base64 縮圖、零外部 CDN、零 `backdrop-filter`），並以 `P0-07a` 產生器附帶產出通過 `parser.py --verify --require-features` 的初版剪映草稿預覽 `Tianping-Short-v1/`（引用正斜線 UNC 無台標長片與台標 PNG，靜音導引音軌以 placeholder 內嵌）。順手修復 `spikes/capcut/generator.py` 離線 stat UNC 路徑會拋 `PermissionError` 的問題，並將 `docs/spikes/P0-07-capcut.md` §5 帳號名去識別化。
+- 遇到的問題：離線沙盒執行 `generate_draft(embed_media=False)` 對 UNC 路徑做 `Path.is_file()` 統計檔案大小時觸發 WinError 65，已改為跳過 `//` UNC 路徑並保護 `OSError`。
+- 後續注意：第一批次（`P0-04`、`P0-07a`、`P0-10a`）已全數完成並獨立 commit；待明天使用者帶兩份測試草稿與 `index.html` 至同事電腦實測並回填 `P0-07b`／`P0-10b`（及 Q1–Q17）。下一批次技術任務為 `P0-02`。
+
 ## 2026-12-30｜P0-07a｜剪映草稿解析、去識別化骨架範本與測試草稿產生完成
 
 - 做了什麼：完整解析 4 份快取真實草稿（外送鬼訂單 9.9→10.0、三國暗影錄 9.7→9.8、天空無僥倖 9.2→9.3、月桂樹神話 9.3→9.4），確認全部 `draft_content.json` 皆為未加密明文 JSON、根目錄與 `Timelines/<timeline_id>/draft_content.json` 位元組完全一致、燒入字幕模糊帶實作採疊加軌副本＋`video_effects` 模糊（`7399464929830423813`）＋`common_mask` 鏡面（`7374021024985125377`），跨鏡裁切以相鄰無縫 `segment` 為主。抽出徹底去識別化的 `templates/capcut/cc-9.9/`，建立 `spikes/capcut/{parser,generator,verify_spike}.py` 與 `docs/spikes/P0-07-capcut.md`，並產出 `spikes/capcut/out/ShortsStudio-Test-v1/`（3 段無縫片段含 1 段 `fit_blur`、字幕模糊遮罩、A1 口白、30s→12s 裁切配樂＋1.5s 淡出、3 句字幕、獨立台標軌，素材 `--embed-media` 以 placeholder 引用）通過 `parser.py --verify --require-features`。

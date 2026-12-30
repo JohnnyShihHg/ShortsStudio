@@ -189,8 +189,13 @@ def generate_draft(
         item["height"] = height
         item["roughcut_time_range"] = {"duration": duration_us, "start": 0}
         meta_mats_type0.append(item)
-        if local_src and Path(local_src).is_file():
-            total_size_bytes += Path(local_src).stat().st_size
+        if local_src and not str(local_src).startswith("//"):
+            try:
+                p = Path(local_src)
+                if p.is_file():
+                    total_size_bytes += p.stat().st_size
+            except OSError:
+                pass
 
     def make_video_bundle(
         src_path: str,
