@@ -42,7 +42,7 @@
 `import_voiceover(path)`、`align_voiceover()`（強制對齊，回報念錯／漏句）、`get_alignment()`
 
 ### storyboard（ai）
-`build_timeline()`：程式依口白與對齊結果，為每個 beat 產生候選鏡頭並排出初版（切點吸附句子邊界、自動裁切、版面、字幕遮罩、配樂底）；AI 再用 arrange 工具依 `picture_hint` 與看圖結果微調。
+`build_timeline()`：程式依口白與對齊結果，為每個 beat 挑選長片的**連續段落**（不是一句一個鏡頭；一段約 3–12 秒、涵蓋 2–5 句，保留長片本身的剪接節奏），段落交界吸附句子起點；支援「依序取一整段劇情」與「跳著取」兩種策略；套用每顆內部鏡頭的裁切、版面、字幕遮罩、配樂底。AI 再用 arrange 工具依 `picture_hint` 與看圖結果微調。
 
 ### arrange（human_with_ai）
 `get_timeline()`、`replace_src(clip_id, src)`、`move_clip`、`trim_clip`、`slip_clip`、`split_clip(clip_id, at_line)`、`set_layout(clip_id, fill|fit_blur|fit_black)`、`set_crop(clip_id, crop)`、`set_fx(clip_id, fx)`、`set_music(src|none)`、`show_candidates(clip_id, refs[])`、`unlink`／`link`（原片聲音模式）、`undo(txn?)`
@@ -72,7 +72,7 @@
 |---|---|
 | `shorts-studio-operator` | 操作規則：每輪先 `sync`、用編號溝通、不碰鎖定、秒數交給工具、大改用整包、出錯重新同步、**回覆用非技術語言** |
 | `story-narration` | Short 口白寫法：第一人稱或旁白視角、開頭拋問題、一行 4–9 字、約 25 句、鋪陳 → 升高 → 停在懸念、**不揭露結局與關鍵反轉**；以歷史口白（外送、特平案、天空無僥倖）為範例 |
-| `shot-picking` | 依口白挑鏡頭：畫面要「對得上這句話」、避免同一顆重複、雙人鏡頭用 `fit_blur` 或平移、缺鏡就開需求單 |
+| `shot-picking` | 依口白挑畫面：**以段落為單位**（長片連續範圍）、畫面要對得上這幾句話、避免重複、雙人鏡頭用 `fit_blur` 或平移、缺鏡就開需求單 |
 | `shot-annotation` | 看圖標註：描述寫法、標籤定義、主體框標法 |
 | `edit-qc`（P2） | 品管清單 |
 
