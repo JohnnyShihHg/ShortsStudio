@@ -14,6 +14,8 @@
 │   └── timeline/working.json  # 編輯中的時間軸（Command Bus 管理），提交時另存 vN
 ├── index/                  # media_index：transcript.json、shots.sqlite、sheets/
 ├── proxy/
+├── inbox/                  # 外部素材投放處（監看，匯入後移到 assets/）
+├── assets/                 # 已匯入的外部素材
 ├── events.jsonl            # 只附加，不修改
 ├── exports/
 └── .lock
@@ -59,7 +61,7 @@
 }
 ```
 
-〔待決定 Q2〕同事現有格式；P1-07 提供匯入轉換。
+來源格式：TXT（Q2 已決定）。範本草案見 `templates/outline/`：`# 主軸：`、`== 段落 ==`、`重點：`、`畫面：`、其餘為台詞。`畫面：` 對應到段落的 `visual_hint`，供分鏡與缺鏡需求單使用。
 
 ## 4. media_index（素材索引）
 
@@ -73,7 +75,29 @@
 | `tags`（JSON） | 分類法標籤，見 [05](05-preference-learning.md)；P1 先放程式算得出的（能量、長度），P2 加看圖標籤 |
 | `quality`（JSON） | 黑幀、晃動、切到字 |
 | `thumb`、`sheet` | 縮圖路徑 |
-| `kind` | `video_shot` ｜ `still` ｜ `graphic`（〔待決定 Q3〕外部素材） |
+| `kind` | `video_shot` ｜ `external_video` ｜ `still` ｜ `graphic` |
+| `origin` | `master` ｜ `external` ｜ `ai_generated` |
+
+### 4.1 外部素材與缺鏡需求（ADR-0006）
+
+`project.json` 的 `media[]` 增加來源資訊：
+
+```json
+{ "asset_id": "x3", "root": "project", "path": "assets/flow_factory_aerial.mp4",
+  "kind": "external_video", "origin": "ai_generated",
+  "provenance": { "tool": "google-flow", "prompt": "Aerial shot of a semiconductor fab in Arizona, vertical 9:16",
+                   "by": "editor01", "at": "2027-01-05T10:20:00", "request_id": "rq_02" } }
+```
+
+缺鏡需求單（`artifacts/asset_requests.json`）：
+
+```json
+{ "request_id": "rq_02", "card_id": "k03", "status": "open",
+  "need": "美國廠空拍，晴天，緩慢推進", "duration_ms": 4000, "aspect": "9:16",
+  "suggested_prompt": "Slow aerial push-in over a modern semiconductor fab in the Arizona desert, sunny, vertical 9:16, no text" }
+```
+
+狀態：`open → fulfilled（已匯入並對應）→ used｜dropped`。匯入檔案時可指定需求單，素材自動成為該分鏡卡的候選。
 
 ## 5. storyboard（AI 拆分鏡）
 
@@ -93,13 +117,15 @@
         { "ref": { "shot_id": "sh_0412" }, "score": 0.83,
           "reasons": ["看鏡頭", "能量高", "偏好 p_hook_cu"] }
       ],
-      "ai_reason": "最有衝突感的一句當開場"
+      "ai_reason": "最有衝突感的一句當開場",
+      "gap": null
     }
   ]
 }
 ```
 
 - **聲音（audio）與畫面（visual）分開**：分鏡先決定「講哪一句」，選圖階段再決定「畫面放什麼」。預設畫面就是講者本身。
+- `gap`：候選都不合格時，AI 填入缺鏡說明並可建立需求單（`request_id`）。
 
 ## 6. timeline（選圖排列的編輯中狀態）
 
@@ -109,6 +135,7 @@
   "version": 42,
   "based_on": { "storyboard": "storyboard/v2" },
   "format": { "aspect": "9:16", "fps": 29.97, "width": 1080, "height": 1920 },
+  "_note": "V 軌每個片段的 crop：mode = center | manual(x,y,w,h) | face_track(speaker)；比例不符的外部素材 fit = cover | contain_blur",
   "tracks": {
     "A":  [{ "clip_id": "a01", "card_id": "k01", "asset_id": "m1", "in_ms": 251300, "out_ms": 254100, "locked": false }],
     "V1": [{ "clip_id": "v01", "card_id": "k01", "ref": { "shot_id": "sh_0412" }, "follow": "a01",

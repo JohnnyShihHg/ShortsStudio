@@ -23,11 +23,11 @@ schema: 1
 params:
   target_ms: 45000
   tolerance_ms: 500
-  aspect: "9:16"            # 〔待決定 Q1〕
+  aspect: "9:16"            # Q1 已決定：直式
   taxonomy: kwt             # taxonomies/kwt.yaml
   structure_skill: short-structure-45s
 background:
-  - stage: ingest           # 母帶一匯入就在背景跑
+  - stage: ingest           # 母帶與外部素材一匯入就在背景跑（外部素材入口見 ADR-0006）
 stages:
   - id: outline
     stage: outline          # 對應 stages/outline/manifest.yaml
@@ -103,6 +103,7 @@ MCP 伺服器依「目前作用中的階段」組合可用工具（共通工具�
 | 加主管審核 | 加一個 `stage: approval`（通用審核階段） | 否（P1 提供通用審核階段） |
 | 加字幕校對 | 新增 `stages/subtitle_review/` | 是，但只寫一個階段 |
 | 出片後加 promo | `render.params.post_steps: [kwt-promo]` | 只寫後製步驟外掛 |
+| 新的素材來源（Veo API、公司素材庫） | 新增一個匯入器（importer） | 只寫匯入器 |
 | 新節目 | 新 workflow ＋ 新 taxonomy ＋ 新 structure skill | 否 |
 
 ## 7. 版本相容

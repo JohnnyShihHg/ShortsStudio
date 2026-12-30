@@ -41,6 +41,9 @@
 ### render（system）
 `render(kind="preview" | "final")`、`get_qc_report()`、`export(kind="mp4" | "fcpxml" | "srt")`
 
+### 外部素材（共通，ADR-0006）
+`import_assets(paths[], origin?, provenance?, request_id?)`、`list_assets(origin?)`、`create_asset_request(card_id, need, duration_ms)`（產生建議提示詞）、`list_asset_requests(status?)`、`link_asset_to_request(asset_id, request_id)`
+
 ## 4. UI 專用工具（AI 看不到，`visibility: ["app"]`）
 
 `app_get_view_data(view)`、`app_apply_ops(ops, base_version)`、`app_set_selection(ids)`、`app_pick_candidate(card_id, ref)`、`app_media_url(asset_id, kind)`、`app_advance_stage()`。
