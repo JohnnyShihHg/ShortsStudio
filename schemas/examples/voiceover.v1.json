@@ -1,0 +1,21 @@
+{
+  "schema": "voiceover.v1",
+  "based_on": {
+    "narration": "narration/v1"
+  },
+  "audio": {
+    "root": "project",
+    "path": "audio/narration_v1.mp3",
+    "duration_ms": 12000,
+    "source": "import"
+  },
+  "alignment": {
+    "engine": "sherpa-onnx/paraformer-zh",
+    "lines": [
+      { "line_id": "n01", "start_ms": 200, "end_ms": 1400, "score": 0.96 },
+      { "line_id": "n02", "start_ms": 1800, "end_ms": 3200, "score": 0.94 },
+      { "line_id": "n03", "start_ms": 3600, "end_ms": 5800, "score": 0.92 }
+    ]
+  },
+  "mismatches": []
+}

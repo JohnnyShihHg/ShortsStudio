@@ -1,0 +1,32 @@
+{
+  "id": "ai-story-short-v1",
+  "name": "AI 說故事 Short（口白驅動）v1",
+  "schema": 1,
+  "series": "demo-story-series",
+  "params": {
+    "target_ms": 40000,
+    "tolerance_ms": 3000,
+    "taxonomy": "ai-story",
+    "narration_skill": "story-narration",
+    "pacing": "standard"
+  },
+  "background": [
+    { "stage": "ingest" }
+  ],
+  "stages": [
+    { "id": "narrate", "stage": "narrate", "owner": "human_with_ai", "gate": "approve" },
+    { "id": "voice", "stage": "voice", "owner": "human", "gate": "none" },
+    { "id": "storyboard", "stage": "storyboard", "owner": "ai", "gate": "none" },
+    { "id": "arrange", "stage": "arrange", "owner": "human_with_ai", "gate": "approve" },
+    {
+      "id": "deliver",
+      "stage": "deliver",
+      "owner": "system",
+      "gate": "none",
+      "params": {
+        "outputs": ["capcut_draft", "srt"],
+        "post_steps": []
+      }
+    }
+  ]
+}

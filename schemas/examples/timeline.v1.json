@@ -1,0 +1,80 @@
+{
+  "schema": "timeline.v1",
+  "version": 1,
+  "based_on": {
+    "voiceover": "voiceover/v1"
+  },
+  "format": {
+    "width": 1080,
+    "height": 1920,
+    "fps": 30
+  },
+  "tracks": {
+    "V1": [
+      {
+        "clip_id": "v01",
+        "beat_id": "b1",
+        "covers": ["n01", "n02"],
+        "src": { "asset_id": "m1", "in_ms": 3000, "out_ms": 6200 },
+        "layout": "fill",
+        "crop": {
+          "mode": "keyframes",
+          "keys": [
+            { "t": 0, "cx": 0.5, "cy": 0.5, "zoom": 1.0 },
+            { "t": 3200, "cx": 0.55, "cy": 0.48, "zoom": 1.08 }
+          ]
+        },
+        "fx": { "sub_blur": "auto" },
+        "locked": false,
+        "by": "ai",
+        "reason": "用霧中燈籠特寫建立懸念"
+      },
+      {
+        "clip_id": "v02",
+        "beat_id": "b2",
+        "covers": ["n03"],
+        "src": { "asset_id": "m1", "in_ms": 9000, "out_ms": 12000 },
+        "layout": "fit_blur",
+        "crop": {
+          "mode": "per_shot",
+          "per_shot": [
+            { "in_ms": 9000, "out_ms": 10500, "cx": 0.5, "cy": 0.5, "zoom": 1.0 },
+            { "in_ms": 10500, "out_ms": 12000, "cx": 0.45, "cy": 0.5, "zoom": 1.1 }
+          ]
+        },
+        "fx": { "sub_blur": "manual", "blur_box": { "y": 0.8, "h": 0.12 } },
+        "locked": true,
+        "by": "user"
+      }
+    ],
+    "V2": [],
+    "A1": [
+      {
+        "clip_id": "a01",
+        "src": { "kind": "voiceover", "ref": "voiceover/v1" },
+        "at_ms": 0
+      }
+    ],
+    "A2": [
+      {
+        "clip_id": "m01",
+        "src": { "root": "project", "path": "audio/bgm_demo.mp3" },
+        "at_ms": 0,
+        "gain_db": -12,
+        "duck_under": "A1"
+      }
+    ],
+    "A3": [],
+    "T": [
+      {
+        "from": "voiceover/v1",
+        "style": "series"
+      }
+    ]
+  },
+  "links": [],
+  "ui": {
+    "selected": ["v01"],
+    "playhead_ms": 0
+  }
+}

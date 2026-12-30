@@ -1,0 +1,53 @@
+{
+  "id": "demo-story-series",
+  "version": 1,
+  "canvas": {
+    "width": 1080,
+    "height": 1920,
+    "fps": 30
+  },
+  "target_ms": 40000,
+  "pacing": {
+    "default": "standard",
+    "presets": {
+      "fast": { "avg_shot_ms": 1800, "max_shot_ms": 2800 },
+      "standard": { "avg_shot_ms": 2200, "max_shot_ms": 3500 },
+      "relaxed": { "avg_shot_ms": 2800, "max_shot_ms": 4500 }
+    }
+  },
+  "overlays": {
+    "logo": {
+      "file": "assets/demo_logo.png",
+      "capcut": { "scale": 2.0, "x": -2200, "y": 1400 }
+    }
+  },
+  "source_masks": {
+    "burned_sub": {
+      "detect": "auto",
+      "fallback": { "y": 0.8, "h": 0.12 },
+      "treatment": "blur"
+    }
+  },
+  "captions": {
+    "font": "思源黑體 Bold",
+    "size_capcut": 15,
+    "bold": true,
+    "style_preset": 1,
+    "scale_range": [1.04, 1.35],
+    "position_capcut": { "x": 0, "y": -1260 },
+    "bubble_style": {
+      "font": "思源中宋",
+      "size_capcut": 10,
+      "stroke": 9,
+      "align": "vertical_center"
+    }
+  },
+  "end_card": {
+    "file": null,
+    "duration_ms": 0
+  },
+  "audio": {
+    "narration_lufs": -16,
+    "bgm_duck_db": -10
+  }
+}

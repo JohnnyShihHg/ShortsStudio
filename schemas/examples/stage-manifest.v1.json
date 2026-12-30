@@ -1,0 +1,31 @@
+{
+  "id": "narrate",
+  "version": 1,
+  "inputs": ["media_index"],
+  "optional_inputs": ["script", "preferences"],
+  "outputs": ["narration"],
+  "owner_kinds": ["human_with_ai", "ai", "human"],
+  "view": "narration_editor",
+  "tools": [
+    "get_script",
+    "get_story_lines",
+    "search_shots",
+    "inspect_frames",
+    "propose_narration",
+    "update_narration",
+    "estimate_narration_duration"
+  ],
+  "skills": ["story-narration"],
+  "buttons": [
+    {
+      "id": "draft",
+      "label": "AI 擬口白",
+      "prompt": "依 story-narration 規則，從劇本擬一版 Short 口白"
+    },
+    {
+      "id": "shorter",
+      "label": "再短一點",
+      "prompt": "刪減到估計長度落在目標內，保留結尾懸念"
+    }
+  ]
+}

@@ -1,0 +1,41 @@
+{
+  "schema": "preferences.v1",
+  "scope": "series",
+  "scope_id": "demo-story-series",
+  "rules": [
+    {
+      "rule_id": "pref_001",
+      "kind": "statistical",
+      "status": "pending_confirmation",
+      "description": "開場優先選用特寫且帶有緊張情緒的畫面",
+      "target": {
+        "role": "hook",
+        "field": "framing",
+        "value": "特寫"
+      },
+      "evidence": {
+        "samples": 8,
+        "projects": 2,
+        "lift": 1.75,
+        "note": "候選選擇紀錄顯示高選中率"
+      },
+      "created_at": "2026-12-30T12:00:00Z",
+      "updated_at": "2026-12-30T13:00:00Z"
+    }
+  ],
+  "narration_examples": [
+    {
+      "before": "那天晚上我在月台等最後一班車",
+      "after": "那天深夜 我在月台等末班車",
+      "project": "prj_20261230_demo",
+      "ts": "2026-12-30T13:05:00Z"
+    }
+  ],
+  "pacing_stats": {
+    "median_shot_ms_by_role": {
+      "hook": 1800,
+      "setup": 2400
+    },
+    "fit_blur_ratio": 0.15
+  }
+}

@@ -1,0 +1,135 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://shorts-studio.local/schemas/project.v1.json",
+  "title": "Shorts Studio Project v1",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema",
+    "id",
+    "title",
+    "workflow",
+    "series",
+    "media",
+    "stages",
+    "created_by",
+    "app_version"
+  ],
+  "properties": {
+    "schema": { "const": "project.v1" },
+    "id": { "type": "string", "minLength": 1 },
+    "title": { "type": "string", "minLength": 1 },
+    "workflow": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "version"],
+      "properties": {
+        "id": { "type": "string", "minLength": 1 },
+        "version": { "type": "integer", "minimum": 1 },
+        "params_override": { "type": "object", "default": {} }
+      }
+    },
+    "series": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "version"],
+      "properties": {
+        "id": { "type": "string", "minLength": 1 },
+        "version": { "type": "integer", "minimum": 1 }
+      }
+    },
+    "media": {
+      "type": "array",
+      "items": { "$ref": "#/$defs/mediaAsset" }
+    },
+    "sources": {
+      "type": "object",
+      "additionalProperties": { "$ref": "#/$defs/rootRef" }
+    },
+    "stages": {
+      "type": "object",
+      "minProperties": 1,
+      "additionalProperties": { "$ref": "#/$defs/stageState" }
+    },
+    "asset_requests": {
+      "type": "array",
+      "items": { "$ref": "#/$defs/assetRequest" }
+    },
+    "created_by": { "type": "string", "minLength": 1 },
+    "app_version": { "type": "string", "minLength": 1 }
+  },
+  "$defs": {
+    "relativePath": {
+      "type": "string",
+      "minLength": 1,
+      "pattern": "^(?![A-Za-z]:)(?![\\\\/]).+$"
+    },
+    "rootRef": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["root", "path"],
+      "properties": {
+        "root": { "type": "string", "minLength": 1 },
+        "path": { "$ref": "#/$defs/relativePath" }
+      }
+    },
+    "mediaAsset": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["asset_id", "root", "path", "kind", "origin"],
+      "properties": {
+        "asset_id": { "type": "string", "minLength": 1 },
+        "root": { "type": "string", "minLength": 1 },
+        "path": { "$ref": "#/$defs/relativePath" },
+        "kind": { "enum": ["master", "external_video", "still", "audio"] },
+        "origin": { "enum": ["master", "external", "ai_generated"] },
+        "fingerprint": { "type": "string" },
+        "duration_ms": { "type": "integer", "minimum": 0 },
+        "width": { "type": "integer", "minimum": 1 },
+        "height": { "type": "integer", "minimum": 1 },
+        "fps": { "type": "number", "exclusiveMinimum": 0 },
+        "provenance": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "tool": { "type": "string" },
+            "prompt": { "type": "string" },
+            "created_by": { "type": "string" },
+            "request_id": { "type": "string" }
+          }
+        }
+      }
+    },
+    "stageState": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["state"],
+      "properties": {
+        "state": { "enum": ["pending", "active", "review", "done", "stale"] },
+        "artifact": { "type": ["string", "null"] }
+      }
+    },
+    "assetRequest": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["request_id", "beat_id", "need", "duration_ms", "aspect", "status"],
+      "properties": {
+        "request_id": { "type": "string", "minLength": 1 },
+        "beat_id": { "type": "string", "minLength": 1 },
+        "need": { "type": "string", "minLength": 1 },
+        "duration_ms": { "type": "integer", "minimum": 1 },
+        "aspect": { "enum": ["9:16", "16:9", "1:1"] },
+        "style": { "enum": ["anime", "photoreal", "other"] },
+        "suggested_prompt": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "video_en": { "type": "string" },
+            "image_zh": { "type": "string" }
+          }
+        },
+        "status": { "enum": ["open", "fulfilled", "cancelled"] }
+      }
+    }
+  }
+}

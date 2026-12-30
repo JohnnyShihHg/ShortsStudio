@@ -1,0 +1,53 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://shorts-studio.local/schemas/script.v1.json",
+  "title": "Shorts Studio Script v1",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema", "acts"],
+  "properties": {
+    "schema": { "const": "script.v1" },
+    "acts": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["act_id", "title", "scenes"],
+        "properties": {
+          "act_id": { "type": "string", "minLength": 1 },
+          "title": { "type": "string" },
+          "scenes": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["scene_id", "items"],
+              "properties": {
+                "scene_id": { "type": "string", "minLength": 1 },
+                "place": { "type": "string" },
+                "time": { "type": "string" },
+                "items": {
+                  "type": "array",
+                  "items": { "$ref": "#/$defs/scriptItem" }
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "$defs": {
+    "scriptItem": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["item_id", "type", "text"],
+      "properties": {
+        "item_id": { "type": "string", "minLength": 1 },
+        "type": { "enum": ["visual", "dialogue", "sfx", "os", "text"] },
+        "speaker": { "type": "string" },
+        "text": { "type": "string", "minLength": 1 }
+      }
+    }
+  }
+}

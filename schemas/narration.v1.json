@@ -1,0 +1,60 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://shorts-studio.local/schemas/narration.v1.json",
+  "title": "Shorts Studio Narration v1",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema", "based_on", "target_ms", "voice", "beats", "estimated_ms"],
+  "properties": {
+    "schema": { "const": "narration.v1" },
+    "based_on": {
+      "type": "object",
+      "additionalProperties": true,
+      "properties": {
+        "script": { "type": "string" },
+        "media_index": { "type": "string" }
+      }
+    },
+    "target_ms": { "type": "integer", "minimum": 1000 },
+    "voice": { "enum": ["first_person", "third_person", "narrator"] },
+    "beats": {
+      "type": "array",
+      "minItems": 1,
+      "items": { "$ref": "#/$defs/beat" }
+    },
+    "estimated_ms": { "type": "integer", "minimum": 0 },
+    "ai_reason": { "type": "string" }
+  },
+  "$defs": {
+    "narrationLine": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["line_id", "text"],
+      "properties": {
+        "line_id": { "type": "string", "minLength": 1 },
+        "text": { "type": "string", "minLength": 1 }
+      }
+    },
+    "beat": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["beat_id", "role", "lines"],
+      "properties": {
+        "beat_id": { "type": "string", "minLength": 1 },
+        "role": { "enum": ["hook", "setup", "rising", "twist", "cliffhanger"] },
+        "lines": {
+          "type": "array",
+          "minItems": 1,
+          "items": { "$ref": "#/$defs/narrationLine" }
+        },
+        "picture_hint": { "type": "string" },
+        "script_items": {
+          "type": "array",
+          "items": { "type": "string", "minLength": 1 }
+        },
+        "locked": { "type": "boolean", "default": false },
+        "hold_ms": { "type": "integer", "minimum": 0 }
+      }
+    }
+  }
+}

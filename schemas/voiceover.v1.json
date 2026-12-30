@@ -1,0 +1,69 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://shorts-studio.local/schemas/voiceover.v1.json",
+  "title": "Shorts Studio Voiceover v1",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema", "based_on", "audio", "alignment", "mismatches"],
+  "properties": {
+    "schema": { "const": "voiceover.v1" },
+    "based_on": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["narration"],
+      "properties": {
+        "narration": { "type": "string", "minLength": 1 }
+      }
+    },
+    "audio": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["root", "path", "duration_ms", "source"],
+      "properties": {
+        "root": { "type": "string", "minLength": 1 },
+        "path": {
+          "type": "string",
+          "minLength": 1,
+          "pattern": "^(?![A-Za-z]:)(?![\\\\/]).+$"
+        },
+        "duration_ms": { "type": "integer", "minimum": 1 },
+        "source": { "enum": ["import", "tts"] }
+      }
+    },
+    "alignment": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["engine", "lines"],
+      "properties": {
+        "engine": { "type": "string", "minLength": 1 },
+        "lines": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["line_id", "start_ms", "end_ms", "score"],
+            "properties": {
+              "line_id": { "type": "string", "minLength": 1 },
+              "start_ms": { "type": "integer", "minimum": 0 },
+              "end_ms": { "type": "integer", "minimum": 0 },
+              "score": { "type": "number", "minimum": 0, "maximum": 1 }
+            }
+          }
+        }
+      }
+    },
+    "mismatches": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["line_id", "kind", "detail"],
+        "properties": {
+          "line_id": { "type": "string", "minLength": 1 },
+          "kind": { "enum": ["missing", "misread", "low_confidence", "extra"] },
+          "detail": { "type": "string" }
+        }
+      }
+    }
+  }
+}

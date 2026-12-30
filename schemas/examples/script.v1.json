@@ -1,0 +1,44 @@
+{
+  "schema": "script.v1",
+  "acts": [
+    {
+      "act_id": "A1",
+      "title": "第一幕：霧中燈籠",
+      "scenes": [
+        {
+          "scene_id": "S1.1",
+          "place": "舊驛站月台",
+          "time": "深夜 23:45",
+          "items": [
+            {
+              "item_id": "I0101",
+              "type": "visual",
+              "text": "昏黃的紙燈籠在濃霧裡緩緩搖晃"
+            },
+            {
+              "item_id": "I0102",
+              "type": "dialogue",
+              "speaker": "旅人",
+              "text": "奇怪，末班車不是早就開走了嗎？"
+            },
+            {
+              "item_id": "I0103",
+              "type": "sfx",
+              "text": "遠方傳來微弱的鐘聲"
+            },
+            {
+              "item_id": "I0104",
+              "type": "os",
+              "text": "我以為那只是風聲，直到燈籠開始自己往前移動。"
+            },
+            {
+              "item_id": "I0105",
+              "type": "text",
+              "text": "轉場：霧氣漸濃"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

@@ -1,6 +1,6 @@
 # 03 資料模型
 
-所有產出物都有 JSON Schema（`schemas/<type>.v<N>.json`），存檔時驗證。以下為 v1 草案，P0-05 定稿。
+所有產出物都有 JSON Schema（`schemas/<type>.v<N>.json`），存檔時驗證。**v1 已定稿**（P0-05，見 `schemas/*.v1.json`、`schemas/examples/*.v1.json`、`engine/shorts_studio/core/schemas.py`）。
 
 ## 1. 專案資料夾
 
@@ -166,8 +166,8 @@
 - 段落內的裁切依**每顆內部鏡頭**各自設定（`crop.per_shot`，對應長片鏡頭切點），也可用關鍵影格。
 - **`layout`**：`fill`（9:16 填滿，＝剪映縮放約 3.16）、`fit_blur`（16:9 置中＋上下模糊背景，用於雙人或寬景）、`fit_black`。
 - **節奏**：依 `pacing`（預設 `standard`，比同事現行稍快）決定「可見鏡頭」的平均與上限長度；段落內長片原鏡頭超過上限時，在下一個口白句子起點切到下一段或另一顆鏡頭。
-- **`crop`**：`center`／`manual`／`keyframes`（可做慢推、從 A 平移到 B），預設來自鏡頭索引的 `crop_suggestion`。
-- **`fx.sub_blur`**：母帶鏡頭預設 `auto`（依燒入字幕區域加模糊帶）；外部素材預設 `off`。
+- **`crop`**：`center`／`manual`／`keyframes`／`per_shot`（可做慢推、從 A 平移到 B、或依長片內部鏡頭各自設定），預設來自鏡頭索引的 `crop_suggestion`。
+- **`fx.sub_blur`**：母帶鏡頭預設 `auto`（依燒入字幕區域加模糊帶）；外部素材預設 `off`；`manual` 搭配 `blur_box {y, h}`。
 - **A1 口白**、**A2 配樂**、**A3 音效／原片聲音**（`src.asset_id` ＋ `in_ms/out_ms`，可與畫面錯開：音畫分離模式）。
 - **T 字幕**由配音對齊產生，樣式來自系列模板；同事也可在剪映改。
 - `link`／`unlink`：原片聲音模式下，畫面與聲音的連動群組（同 ADR-0007）。

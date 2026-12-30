@@ -1,0 +1,58 @@
+{
+  "schema": "project.v1",
+  "id": "prj_20261230_demo",
+  "title": "Midnight Lantern Short EP1",
+  "workflow": {
+    "id": "ai-story-short-v1",
+    "version": 1,
+    "params_override": {}
+  },
+  "series": {
+    "id": "demo-story-series",
+    "version": 1
+  },
+  "media": [
+    {
+      "asset_id": "m1",
+      "root": "share_demo",
+      "path": "masters/midnight_lantern_ep1.mp4",
+      "kind": "master",
+      "origin": "master",
+      "fingerprint": "1024+1700000000+deadbeef",
+      "duration_ms": 180000,
+      "width": 1920,
+      "height": 1080,
+      "fps": 30
+    }
+  ],
+  "sources": {
+    "script_docx": {
+      "root": "share_demo",
+      "path": "scripts/midnight_lantern_ep1.docx"
+    }
+  },
+  "stages": {
+    "narrate": { "state": "done", "artifact": "narration/v1" },
+    "voice": { "state": "done", "artifact": "voiceover/v1" },
+    "storyboard": { "state": "done", "artifact": "timeline/v1" },
+    "arrange": { "state": "active", "artifact": null },
+    "deliver": { "state": "pending", "artifact": null }
+  },
+  "asset_requests": [
+    {
+      "request_id": "req_01",
+      "beat_id": "b2",
+      "need": "Close-up of an old paper lantern flickering in fog",
+      "duration_ms": 3000,
+      "aspect": "9:16",
+      "style": "anime",
+      "suggested_prompt": {
+        "video_en": "Vertical 9:16 anime close-up of a weathered paper lantern flickering in dense night fog",
+        "image_zh": "直式 9:16 動畫風格特寫，起霧夜晚中微弱閃爍的舊紙燈籠"
+      },
+      "status": "open"
+    }
+  ],
+  "created_by": "editor01@pc-01",
+  "app_version": "0.1.0"
+}

@@ -2,6 +2,12 @@
 
 新紀錄加在最上方。格式：`## YYYY-MM-DD｜任務 ID｜摘要`，內容寫做了什麼、問題、後續注意。
 
+## 2026-12-30｜P0-05｜產出物 Schema v1 定稿
+
+- 做了什麼：新增 9 份 JSON Schema Draft 2020-12 檔案於 `schemas/`（`project`、`script`、`narration`、`voiceover`、`timeline`、`preferences`、`workflow`、`stage-manifest`、`series` `.v1.json`）、9 份原創虛構範例於 `schemas/examples/`、Pydantic v2 模型與驗證器 `engine/shorts_studio/core/schemas.py`（含相對路徑與起訖區間檢查、YAML 載入驗證），並同步更新 `docs/03-data-model.md`。新增 `engine/tests/test_schemas.py`（30 項測試涵蓋 meta-schema、round-trip、YAML 與全部 9 份 schema 的錯誤案例），`scripts\check.ps1` 全綠（33 passed）。
+- 遇到的問題：round-trip 測試最初使用 `exclude_none=True` 時把 `series.v1` 必填可為 null 的 `end_card.file` 移除導致驗證失敗，改用 `exclude_unset=True` 後正確保留顯式 null 欄位。
+- 後續注意：後續修改任何 `schemas/*.v1.json` 時，依 AGENTS.md 必須同步升版並提供 `core/migrations/` 與舊檔樣本測試；範例檔不得放入同事真實劇本或口白內容。
+
 ## 2026-12-30｜P0-01｜開發環境與專案骨架
 
 - 做了什麼：建立 `.gitattributes`、更新 `.gitignore`（忽略 `vendor/uv`、`vendor/pnpm`、測試素材與 spike 輸出）、建立 `engine/`（`shorts_studio` 套件、`--version`／`doctor` CLI、子模組骨架、AST 邊界測試、ruff／pyright／pytest 設定）、建立 `ui/`（pnpm＋Vite＋React＋TS＋`vite-plugin-singlefile`、`HostBridge` 介面）、建立純 ASCII 的 `scripts/setup-dev.ps1` 與 `scripts/check.ps1`，並更新 `AGENTS.md` 常用指令。`vendor/uv`、`vendor/pnpm`、`vendor/ffmpeg` 皆安裝就緒，`scripts\check.ps1` 全綠且精簡 PATH 仍可執行 `shorts-studio-engine --version`。

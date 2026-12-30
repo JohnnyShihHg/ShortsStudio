@@ -1,0 +1,161 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://shorts-studio.local/schemas/series.v1.json",
+  "title": "Shorts Studio Series Template v1",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "id",
+    "version",
+    "canvas",
+    "target_ms",
+    "pacing",
+    "overlays",
+    "source_masks",
+    "captions",
+    "end_card",
+    "audio"
+  ],
+  "properties": {
+    "id": { "type": "string", "minLength": 1 },
+    "version": { "const": 1 },
+    "canvas": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["width", "height", "fps"],
+      "properties": {
+        "width": { "type": "integer", "minimum": 1 },
+        "height": { "type": "integer", "minimum": 1 },
+        "fps": { "type": "number", "exclusiveMinimum": 0 }
+      }
+    },
+    "target_ms": { "type": "integer", "minimum": 1000 },
+    "pacing": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["default", "presets"],
+      "properties": {
+        "default": { "enum": ["fast", "standard", "relaxed"] },
+        "presets": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["fast", "standard", "relaxed"],
+          "properties": {
+            "fast": { "$ref": "#/$defs/pacingPreset" },
+            "standard": { "$ref": "#/$defs/pacingPreset" },
+            "relaxed": { "$ref": "#/$defs/pacingPreset" }
+          }
+        }
+      }
+    },
+    "overlays": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["logo"],
+      "properties": {
+        "logo": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["file", "capcut"],
+          "properties": {
+            "file": { "type": ["string", "null"] },
+            "capcut": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["scale", "x", "y"],
+              "properties": {
+                "scale": { "type": "number", "exclusiveMinimum": 0 },
+                "x": { "type": "number" },
+                "y": { "type": "number" }
+              }
+            }
+          }
+        }
+      }
+    },
+    "source_masks": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["burned_sub"],
+      "properties": {
+        "burned_sub": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["detect", "fallback", "treatment"],
+          "properties": {
+            "detect": { "enum": ["auto", "fixed", "off"] },
+            "fallback": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["y", "h"],
+              "properties": {
+                "y": { "type": "number", "minimum": 0, "maximum": 1 },
+                "h": { "type": "number", "exclusiveMinimum": 0, "maximum": 1 }
+              }
+            },
+            "treatment": { "enum": ["blur", "mask", "none"] }
+          }
+        }
+      }
+    },
+    "captions": {
+      "type": "object",
+      "additionalProperties": true,
+      "required": ["font", "size_capcut", "bold", "style_preset", "position_capcut"],
+      "properties": {
+        "font": { "type": "string", "minLength": 1 },
+        "size_capcut": { "type": "number", "exclusiveMinimum": 0 },
+        "bold": { "type": "boolean" },
+        "style_preset": { "type": "integer", "minimum": 1 },
+        "scale_range": {
+          "type": "array",
+          "prefixItems": [
+            { "type": "number", "exclusiveMinimum": 0 },
+            { "type": "number", "exclusiveMinimum": 0 }
+          ],
+          "minItems": 2,
+          "maxItems": 2
+        },
+        "position_capcut": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["x", "y"],
+          "properties": {
+            "x": { "type": "number" },
+            "y": { "type": "number" }
+          }
+        },
+        "bubble_style": { "type": "object" }
+      }
+    },
+    "end_card": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["file", "duration_ms"],
+      "properties": {
+        "file": { "type": ["string", "null"] },
+        "duration_ms": { "type": "integer", "minimum": 0 }
+      }
+    },
+    "audio": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["narration_lufs", "bgm_duck_db"],
+      "properties": {
+        "narration_lufs": { "type": "number" },
+        "bgm_duck_db": { "type": "number" }
+      }
+    }
+  },
+  "$defs": {
+    "pacingPreset": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["avg_shot_ms", "max_shot_ms"],
+      "properties": {
+        "avg_shot_ms": { "type": "integer", "minimum": 300 },
+        "max_shot_ms": { "type": "integer", "minimum": 500 }
+      }
+    }
+  }
+}

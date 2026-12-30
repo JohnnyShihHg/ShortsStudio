@@ -1,0 +1,76 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://shorts-studio.local/schemas/preferences.v1.json",
+  "title": "Shorts Studio Preferences v1",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema", "scope", "scope_id", "rules", "narration_examples"],
+  "properties": {
+    "schema": { "const": "preferences.v1" },
+    "scope": { "enum": ["global", "series", "creator", "project"] },
+    "scope_id": { "type": "string", "minLength": 1 },
+    "rules": {
+      "type": "array",
+      "items": { "$ref": "#/$defs/preferenceRule" }
+    },
+    "narration_examples": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["before", "after", "project", "ts"],
+        "properties": {
+          "before": { "type": "string", "minLength": 1 },
+          "after": { "type": "string", "minLength": 1 },
+          "project": { "type": "string", "minLength": 1 },
+          "ts": { "type": "string", "minLength": 1 }
+        }
+      }
+    },
+    "pacing_stats": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "median_shot_ms_by_role": {
+          "type": "object",
+          "additionalProperties": { "type": "number", "exclusiveMinimum": 0 }
+        },
+        "fit_blur_ratio": { "type": "number", "minimum": 0, "maximum": 1 }
+      }
+    }
+  },
+  "$defs": {
+    "preferenceRule": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["rule_id", "kind", "status", "target", "evidence", "updated_at"],
+      "properties": {
+        "rule_id": { "type": "string", "minLength": 1 },
+        "kind": { "enum": ["explicit", "statistical"] },
+        "status": { "enum": ["observing", "pending_confirmation", "confirmed", "retired"] },
+        "description": { "type": "string" },
+        "target": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "role": { "enum": ["hook", "setup", "rising", "twist", "cliffhanger"] },
+            "field": { "type": "string", "minLength": 1 },
+            "value": { "type": "string", "minLength": 1 }
+          }
+        },
+        "evidence": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "samples": { "type": "integer", "minimum": 0 },
+            "projects": { "type": "integer", "minimum": 0 },
+            "lift": { "type": "number", "minimum": 0 },
+            "note": { "type": "string" }
+          }
+        },
+        "created_at": { "type": "string" },
+        "updated_at": { "type": "string", "minLength": 1 }
+      }
+    }
+  }
+}

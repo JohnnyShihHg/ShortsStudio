@@ -51,13 +51,13 @@
   - [ ] 標出亡靈書審判目前狀態（長片＋SRT 已有，Short 是否開始）
 
 ### P0-05 產出物 Schema v1 定稿
-- 狀態：todo
+- 狀態：done
 - 依賴：P0-01
 - 估時：1 天
 - 參考：docs/03 全文
 - 產出：`schemas/{project,script,narration,voiceover,timeline,preferences,workflow,stage-manifest,series}.v1.json`、範例、驗證測試、pydantic 模型
 - 驗收：
-  - [ ] 範例通過驗證、錯誤範例失敗；docs/03 與 schema 一致
+  - [x] 範例通過驗證、錯誤範例失敗；docs/03 與 schema 一致
 
 ### P0-06 測試素材
 - 狀態：todo
