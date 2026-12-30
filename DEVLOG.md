@@ -2,6 +2,12 @@
 
 新紀錄加在最上方。格式：`## YYYY-MM-DD｜任務 ID｜摘要`，內容寫做了什麼、問題、後續注意。
 
+## 2026-12-30｜P0-06｜合成測試素材產生腳本與驗證測試
+
+- 做了什麼：新增純 ASCII 的 `scripts/make-fixtures.ps1`，透過 `vendor/ffmpeg` 離線產生確定性測試素材至 `engine/tests/fixtures/generated/`（不進 git）：`master_16x9.mp4`（1920×1080／30fps／18 秒、6 個 3 秒場景切換、各場主體框、下方假燒入字幕區、右上假台標、立體聲音軌）、`voiceover_short.wav` 與 `.mp3`（12 秒、16kHz 單聲道、4 段已知時間語音區段）、`voiceover_60s.wav`（60 秒離線備案）、`narration_sample.txt`、`expected.json`。新增 `engine/tests/test_fixtures.py` 驗證規格與 git 未追蹤，`scripts\check.ps1` 全綠（37 passed）。
+- 遇到的問題：無。
+- 後續注意：若在乾淨 checkout 直接跑 `pytest`，`test_fixtures.py` 會自動呼叫 `make-fixtures.ps1` 產生素材；`make-fixtures.ps1 -Force` 可強制重產。
+
 ## 2026-12-30｜P0-05｜產出物 Schema v1 定稿
 
 - 做了什麼：新增 9 份 JSON Schema Draft 2020-12 檔案於 `schemas/`（`project`、`script`、`narration`、`voiceover`、`timeline`、`preferences`、`workflow`、`stage-manifest`、`series` `.v1.json`）、9 份原創虛構範例於 `schemas/examples/`、Pydantic v2 模型與驗證器 `engine/shorts_studio/core/schemas.py`（含相對路徑與起訖區間檢查、YAML 載入驗證），並同步更新 `docs/03-data-model.md`。新增 `engine/tests/test_schemas.py`（30 項測試涵蓋 meta-schema、round-trip、YAML 與全部 9 份 schema 的錯誤案例），`scripts\check.ps1` 全綠（33 passed）。
