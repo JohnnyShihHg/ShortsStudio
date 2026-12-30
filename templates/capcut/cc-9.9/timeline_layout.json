@@ -1,0 +1,15 @@
+{
+  "dockItems": [
+    {
+      "dockIndex": 0,
+      "ratio": 1,
+      "timelineIds": [
+        "__TIMELINE_ID__"
+      ],
+      "timelineNames": [
+        "時間軸 01"
+      ]
+    }
+  ],
+  "layoutOrientation": 1
+}

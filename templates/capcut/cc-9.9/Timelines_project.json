@@ -1,0 +1,23 @@
+{
+  "config": {
+    "color_space": -1,
+    "hdr_vivid": false,
+    "mixed_track_mode_on": false,
+    "render_index_track_mode_on": false,
+    "use_float_render": false
+  },
+  "create_time": 0,
+  "id": "__TIMELINES_PROJECT_ID__",
+  "main_timeline_id": "__TIMELINE_ID__",
+  "timelines": [
+    {
+      "create_time": 0,
+      "id": "__TIMELINE_ID__",
+      "is_marked_delete": false,
+      "name": "時間軸 01",
+      "update_time": 0
+    }
+  ],
+  "update_time": 0,
+  "version": 0
+}

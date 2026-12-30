@@ -2,6 +2,12 @@
 
 新紀錄加在最上方。格式：`## YYYY-MM-DD｜任務 ID｜摘要`，內容寫做了什麼、問題、後續注意。
 
+## 2026-12-30｜P0-07a｜剪映草稿解析、去識別化骨架範本與測試草稿產生完成
+
+- 做了什麼：完整解析 4 份快取真實草稿（外送鬼訂單 9.9→10.0、三國暗影錄 9.7→9.8、天空無僥倖 9.2→9.3、月桂樹神話 9.3→9.4），確認全部 `draft_content.json` 皆為未加密明文 JSON、根目錄與 `Timelines/<timeline_id>/draft_content.json` 位元組完全一致、燒入字幕模糊帶實作採疊加軌副本＋`video_effects` 模糊（`7399464929830423813`）＋`common_mask` 鏡面（`7374021024985125377`），跨鏡裁切以相鄰無縫 `segment` 為主。抽出徹底去識別化的 `templates/capcut/cc-9.9/`，建立 `spikes/capcut/{parser,generator,verify_spike}.py` 與 `docs/spikes/P0-07-capcut.md`，並產出 `spikes/capcut/out/ShortsStudio-Test-v1/`（3 段無縫片段含 1 段 `fit_blur`、字幕模糊遮罩、A1 口白、30s→12s 裁切配樂＋1.5s 淡出、3 句字幕、獨立台標軌，素材 `--embed-media` 以 placeholder 引用）通過 `parser.py --verify --require-features`。
+- 遇到的問題：無阻塞問題；歷史草稿 `canvases` 多為 `canvas_color`，月桂樹神話實作 `fit_blur` 採雙軌模糊底，產生器先輸出原生 `canvas_blur` 並於 `P0-07b` 實機驗證。
+- 後續注意：明天由使用者將 `spikes/capcut/out/ShortsStudio-Test-v1/` 複製至同事電腦 CapCut 草稿目錄實測開啟並回報精確版本（Q17）；`canvas_blur` 與特效／遮罩快取 ID 是否能跨機直接渲染為 `P0-07b` 核心確認點。
+
 ## 2026-12-30｜P0-04｜唯讀歷史資料集清單與《天秤之下》盤點完成
 
 - 做了什麼：新增 `scripts/build-dataset.ps1` 與 `scripts/build_dataset.py`（嚴格唯讀 API、不複製 `.mp4/.mov/.mp3/.wav`、小檔上限 5 MB 單向快取至 `dataset/cache/`），產出 `dataset/manifest.json`（涵蓋 10 集：外送鬼訂單、天空無僥倖、三國暗影錄、傷痕開成花、月桂樹神話、特平案、亡靈書審判／天秤之下，另附玫瑰塔之春、民俗禁忌譚、飛天內褲 RAP）與 `docs/spikes/P0-04-dataset.md`。已快取 5 份剪映草稿 JSON／伴隨檔、`Shorts-設定.txt` 與外送鬼訂單／天秤之下小型文件共 93 檔至 `dataset/cache/`（不進 git）。
