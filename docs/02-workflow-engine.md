@@ -27,7 +27,7 @@ params:
   tolerance_ms: 3000            # 口白配音長度不可精準控制，容許範圍較寬
   taxonomy: ai-story
   narration_skill: story-narration
-  pacing: fast                # 節奏：fast（預設，比同事現行更碎：可見鏡頭平均約 1.5–2 秒，可每句一切）｜medium（約同事現行 2.5–3 秒）｜slow
+  pacing: standard            # 節奏：standard（預設，比同事現行稍快：可見鏡頭平均約 2.2 秒）｜fast（約 1.8 秒）｜relaxed（約同事現行 2.8 秒）
 background:
   - stage: ingest               # 匯入長片即在背景跑
 stages:

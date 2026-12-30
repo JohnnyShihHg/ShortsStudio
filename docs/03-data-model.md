@@ -165,7 +165,7 @@
 - **V1 畫面軌**依序排列、不留空隙。**每段是長片的一個「段落」**（連續範圍，常包含長片本身的多顆鏡頭），用 `covers` 記錄對應哪些口白句（通常 2–5 句）；**段落交界吸附在句子起點**。依據：[notes/2026-12-30-editing-pattern.md](notes/2026-12-30-editing-pattern.md)（同事 40 秒約 6–10 段、可見鏡頭約 15 個）。
 - 段落內的裁切依**每顆內部鏡頭**各自設定（`crop.per_shot`，對應長片鏡頭切點），也可用關鍵影格。
 - **`layout`**：`fill`（9:16 填滿，＝剪映縮放約 3.16）、`fit_blur`（16:9 置中＋上下模糊背景，用於雙人或寬景）、`fit_black`。
-- **節奏**：依 `pacing`（預設 `fast`）決定「可見鏡頭」的平均與上限長度；段落內長片原鏡頭超過上限時，在下一個口白句子起點切到下一段或另一顆鏡頭。fast 允許每句一切。
+- **節奏**：依 `pacing`（預設 `standard`，比同事現行稍快）決定「可見鏡頭」的平均與上限長度；段落內長片原鏡頭超過上限時，在下一個口白句子起點切到下一段或另一顆鏡頭。
 - **`crop`**：`center`／`manual`／`keyframes`（可做慢推、從 A 平移到 B），預設來自鏡頭索引的 `crop_suggestion`。
 - **`fx.sub_blur`**：母帶鏡頭預設 `auto`（依燒入字幕區域加模糊帶）；外部素材預設 `off`。
 - **A1 口白**、**A2 配樂**、**A3 音效／原片聲音**（`src.asset_id` ＋ `in_ms/out_ms`，可與畫面錯開：音畫分離模式）。
@@ -179,9 +179,9 @@ id: ebc-ai-story
 version: 1
 canvas: { width: 1080, height: 1920, fps: 30 }
 target_ms: 40000
-pacing:                            # 剪接節奏預設（使用者 2026-12-30：可以比同事切得更碎、節奏更快）
-  default: fast
-  presets: { fast: { avg_shot_ms: 1800, max_shot_ms: 2600 }, medium: { avg_shot_ms: 2800, max_shot_ms: 4500 }, slow: { avg_shot_ms: 4000, max_shot_ms: 7000 } }
+pacing:                            # 剪接節奏預設（使用者 2026-12-30：比同事現行稍快一點即可，不要超快）
+  default: standard
+  presets: { fast: { avg_shot_ms: 1800, max_shot_ms: 2800 }, standard: { avg_shot_ms: 2200, max_shot_ms: 3500 }, relaxed: { avg_shot_ms: 2800, max_shot_ms: 4500 } }   # relaxed ≈ 同事現行
 overlays:
   logo: { file: assets/ebc_ai_logo.png, capcut: { scale: 2.0, x: -2200, y: 1400 } }   # 依 shorts-壓霸位置 截圖
 source_masks:

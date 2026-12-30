@@ -42,7 +42,7 @@
 `import_voiceover(path)`、`align_voiceover()`（強制對齊，回報念錯／漏句）、`get_alignment()`
 
 ### storyboard（ai）
-`build_timeline()`：程式依口白與對齊結果，為每個 beat 挑選長片的**連續段落**（不是一句一個鏡頭；一段約 3–12 秒、涵蓋 2–5 句，保留長片本身的剪接節奏），段落交界吸附句子起點；支援「依序取一整段劇情」與「跳著取」兩種策略；套用每顆內部鏡頭的裁切、版面、字幕遮罩、配樂底。AI 再用 arrange 工具依 `picture_hint` 與看圖結果微調。 節奏依 `pacing`（預設 fast：可見鏡頭平均約 1.8 秒、上限 2.6 秒，可每句一切）；`set_pacing(fast|medium|slow)` 可整條重排（保留鎖定段落）。
+`build_timeline()`：程式依口白與對齊結果，為每個 beat 挑選長片的**連續段落**（不是一句一個鏡頭；一段約 3–12 秒、涵蓋 2–5 句，保留長片本身的剪接節奏），段落交界吸附句子起點；支援「依序取一整段劇情」與「跳著取」兩種策略；套用每顆內部鏡頭的裁切、版面、字幕遮罩、配樂底。AI 再用 arrange 工具依 `picture_hint` 與看圖結果微調。 節奏依 `pacing`（預設 standard：可見鏡頭平均約 2.2 秒、上限 3.5 秒，比同事現行稍快）；`set_pacing(fast|standard|relaxed)` 可整條重排（保留鎖定段落）。
 
 ### arrange（human_with_ai）
 `get_timeline()`、`replace_src(clip_id, src)`、`move_clip`、`trim_clip`、`slip_clip`、`split_clip(clip_id, at_line)`、`set_layout(clip_id, fill|fit_blur|fit_black)`、`set_crop(clip_id, crop)`、`set_fx(clip_id, fx)`、`set_music(src|none)`、`show_candidates(clip_id, refs[])`、`unlink`／`link`（原片聲音模式）、`undo(txn?)`
