@@ -5,15 +5,15 @@
 > 共用資料夾 `\\10.3.19.234\給12樓攝影中心\攝影暫存區\羅令媛` **唯讀**。需要的小檔案複製到 `dataset/cache/`（不進 git），影片只引用路徑。存取網路路徑若被沙盒擋，請使用者核准後再執行。
 
 ### P0-01 開發環境與專案骨架
-- 狀態：todo
+- 狀態：done
 - 依賴：—
 - 估時：1 天
 - 參考：AGENTS.md、docs/01-architecture.md §4
 - 產出：`engine/`（uv、`shorts_studio` 套件、ruff／pyright／pytest）、`ui/`（pnpm＋Vite＋React＋TS）、`scripts/setup-dev.ps1`（安裝 uv、下載 ffmpeg 到 `vendor/`、`uv sync`、`pnpm install`）、`scripts/check.ps1`、`.gitattributes`；更新 AGENTS.md「常用指令」（git 已初始化）
 - 驗收：
-  - [ ] `scripts\setup-dev.ps1` 後 `scripts\check.ps1` 全綠
-  - [ ] `uv run shorts-studio-engine --version` 可執行
-  - [ ] 不依賴系統 PATH 的 python／ffmpeg（開發機 `python` 是壞的 WindowsApps 殘留）
+  - [x] `scripts\setup-dev.ps1` 後 `scripts\check.ps1` 全綠
+  - [x] `uv run shorts-studio-engine --version` 可執行
+  - [x] 不依賴系統 PATH 的 python／ffmpeg（開發機 `python` 是壞的 WindowsApps 殘留）
 
 ### P0-02 技術驗證：MCP App 側欄播放本機影片
 - 狀態：todo

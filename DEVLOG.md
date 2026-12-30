@@ -2,6 +2,12 @@
 
 新紀錄加在最上方。格式：`## YYYY-MM-DD｜任務 ID｜摘要`，內容寫做了什麼、問題、後續注意。
 
+## 2026-12-30｜P0-01｜開發環境與專案骨架
+
+- 做了什麼：建立 `.gitattributes`、更新 `.gitignore`（忽略 `vendor/uv`、`vendor/pnpm`、測試素材與 spike 輸出）、建立 `engine/`（`shorts_studio` 套件、`--version`／`doctor` CLI、子模組骨架、AST 邊界測試、ruff／pyright／pytest 設定）、建立 `ui/`（pnpm＋Vite＋React＋TS＋`vite-plugin-singlefile`、`HostBridge` 介面）、建立純 ASCII 的 `scripts/setup-dev.ps1` 與 `scripts/check.ps1`，並更新 `AGENTS.md` 常用指令。`vendor/uv`、`vendor/pnpm`、`vendor/ffmpeg` 皆安裝就緒，`scripts\check.ps1` 全綠且精簡 PATH 仍可執行 `shorts-studio-engine --version`。
+- 遇到的問題：(1) pnpm 最新版 Windows 釋出檔名已改為 `pnpm-win32-x64.zip`（原本 `pnpm-win-x64.exe` 回 404）；(2) pnpm v12 預設阻擋 build script，需在 `ui/pnpm-workspace.yaml` 設定 `allowBuilds: { esbuild: true }`；(3) PowerShell 管線 `ffprobe -version | Select-Object -First 1` 提早關閉 stdout 導致 exit code `-1`，改為先接住輸出再印第一行。
+- 後續注意：PowerShell 5.1 執行 `.ps1` 需加 `-ExecutionPolicy Bypass`；沙盒內 pnpm 會顯示讀取 `.npmrc` 的警告但不影響建置；`uv` 已複製到 `%USERPROFILE%\.local\bin\uv.exe` 並加入使用者 PATH。
+
 ## 2026-12-30｜—｜Q14/Q16/Q17、介面方向、試做案例
 
 - Q14：AutoSub 原始碼在 `D:\AutoSub`（`core/aligner.py`、`asr_engine.py`、`txt_parser.py`；requirements 含 edge-tts），目標硬體 i5-4570／HD4600／8 GB → 寫入 docs/06 為最低規格。

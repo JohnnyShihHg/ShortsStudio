@@ -21,13 +21,23 @@ installer/output/
 vendor/ffmpeg/
 vendor/models/
 vendor/python/
+vendor/uv/
+vendor/pnpm/
 
 # Local test media & projects
 samples/media/
+engine/tests/fixtures/generated/
 *.mp4
 *.mov
 *.mxf
 *.wav
+*.mp3
+
+# Spike outputs & environments
+spikes/*/dist/
+spikes/*/build/
+spikes/*/.venv/
+spikes/*/output/
 
 # Secrets
 .env

@@ -40,7 +40,22 @@
 ## 常用指令（建立後更新此段）
 
 ```powershell
-# 尚未建立，P0-01 完成後補上：安裝相依、跑測試、建置 UI、啟動 MCP 伺服器、打包安裝檔
+# 初始化開發環境（下載 vendor/uv、vendor/pnpm、vendor/ffmpeg，並安裝 engine 與 ui 相依）
+powershell -ExecutionPolicy Bypass -File scripts\setup-dev.ps1
+
+# 執行完整檢查（engine CLI --version、ruff check/format、pyright、pytest、UI typecheck/build、vendor ffmpeg）
+powershell -ExecutionPolicy Bypass -File scripts\check.ps1
+
+# 引擎指令（使用專案 vendor/uv，不依賴系統 PATH 的 python）
+vendor\uv\uv.exe --directory engine run --no-sync shorts-studio-engine --version
+vendor\uv\uv.exe --directory engine run --no-sync shorts-studio-engine doctor --json
+
+# UI 開發與建置（使用專案 vendor/pnpm，打包成單一 HTML）
+vendor\pnpm\pnpm.exe --dir ui run dev
+vendor\pnpm\pnpm.exe --dir ui run build
+
+# 產生合成測試素材（不進 git）
+powershell -ExecutionPolicy Bypass -File scripts\make-fixtures.ps1
 ```
 
 ## 不要做的事
