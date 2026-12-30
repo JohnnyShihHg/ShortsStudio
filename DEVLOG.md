@@ -2,6 +2,13 @@
 
 新紀錄加在最上方。格式：`## YYYY-MM-DD｜任務 ID｜摘要`，內容寫做了什麼、問題、後續注意。
 
+## 2026-12-30｜—｜Q14/Q16/Q17、介面方向、試做案例
+
+- Q14：AutoSub 原始碼在 `D:\AutoSub`（`core/aligner.py`、`asr_engine.py`、`txt_parser.py`；requirements 含 edge-tts），目標硬體 i5-4570／HD4600／8 GB → 寫入 docs/06 為最低規格。
+- Q16／Q17：待問同事 → 新增 `docs/questions-for-editor.md`（15 題白話問題）。
+- 介面方向：明亮、電影海報感、不要 AI 味 → 新增 `docs/08-ux-design.md`、示意 `design/mockups/arrange-v0.html`（含內部畫面，gitignore）。
+- 第一個試做案例：《天秤之下》→ 新增 P0-10 紙上試做（寫程式前先給同事看），P1-21 第一支即此片。
+
 ## 2026-12-30｜—｜轉向 AI 說故事＋共用資料夾調查
 
 - 素材是【東森AI說故事】AI 劇情動畫，不是真人談話節目（ADR-0007）。

@@ -101,7 +101,18 @@
 - 驗收：
   - [ ] 用外送鬼訂單的口白 txt＋MP3 做強制對齊，與同事的 AutoSub SRT 比較，句子起訖誤差中位數 ≤ 100 ms
   - [ ] 長片燒入字幕 OCR（RapidOCR 類 ONNX）：抽 5 分鐘，文字正確率與時間精度；自動偵測字幕區域
-  - [ ] 確認可否直接沿用 AutoSub 原始碼模組（〔待決定 Q14〕原始碼位置）
+- 備註：AutoSub 原始碼在 `D:\AutoSub`（`core/aligner.py` 的 `align_script`、`core/asr_engine.py` 的 `run_asr`、`core/txt_parser.py`）。**不要修改 AutoSub**；建議做法二選一寫進報告：(a) 請使用者在 AutoSub 抽出 `autosub-core` 套件後以 git 依賴安裝；(b) 複製指定模組到 `engine/shorts_studio/vendor/autosub/` 並註明來源版本。
+
+### P0-10 紙上試做：《天秤之下》（給同事看）
+- 狀態：todo
+- 依賴：P0-04
+- 估時：1.5 天
+- 參考：docs/08-ux-design.md、docs/questions-for-editor.md
+- 目標：**寫程式之前**，先用人工＋AI 做出「工具未來會產生的東西」給同事看，確認方向對不對。
+- 產出：`design/pilot/tianping/`（不進 git）：依長片劇本與 SRT 擬的口白 2 版、每句建議鏡頭（長片時間碼＋縮圖）、一份海報風格的靜態 HTML 簡報；可能的話加一份手工產生的剪映草稿（來自 P0-07）
+- 驗收：
+  - [ ] 同事看過並回饋：口白可用程度、選鏡對不對、最想要的功能（記在 `docs/trials/P0-10-feedback.md`）
+  - [ ] 依回饋調整 P1 任務優先順序
 
 ## 新增任務
 

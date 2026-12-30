@@ -35,6 +35,7 @@
 | [docs/05-preference-learning.md](docs/05-preference-learning.md) | 偏好學習 |
 | [docs/06-packaging.md](docs/06-packaging.md) | 安裝包與部署 |
 | [docs/07-roadmap.md](docs/07-roadmap.md) | 階段與關卡 |
+| [docs/08-ux-design.md](docs/08-ux-design.md) | **介面與體驗設計**（明亮、海報感、不要 AI 味） |
 | [docs/adr/](docs/adr/) | 決策紀錄（最新：ADR-0008） |
 | [tasks/](tasks/) | **各階段任務** |
 | [DEVLOG.md](DEVLOG.md) | 開發日誌 |
@@ -63,7 +64,11 @@
 | Q11 | 上字工具 | ✅ 剪映 |
 | Q12 | 濃縮 | ✅ AI 先擬口白、同事修正；需可音畫錯開 |
 | Q13 | 關鍵時刻 | ✅ 不做 |
-| Q14 | AutoSub | ✅ 可攜版位置已知；❓ **原始碼 repo 位置**（要沿用引擎） |
+| Q14 | AutoSub | ✅ 原始碼 `D:\AutoSub`（GitHub `JohnnyShihHg/AutoSub`）：`core/aligner.py`、`asr_engine.py`、`txt_parser.py` 可沿用；本專案**不直接改** AutoSub |
 | Q15 | 系列素材 | ✅ 在【壓框素材】；結尾卡原始檔待確認 |
-| Q16 | 口白配音用什麼 TTS？（檔名有 `Casual_Guide`） | ❓ P1 先支援匯入 MP3 |
-| Q17 | 同事電腦的剪映版本（草稿顯示 CapCut 9.9.0）與草稿資料夾位置 | ❓ P0-07 需要 |
+| Q16 | 口白配音用什麼 TTS | ⏳ 可能是 Gemini 的？待問同事（[問題清單](docs/questions-for-editor.md)）；P1 先支援匯入 MP3 |
+| Q17 | 同事電腦與剪映版本 | ⏳ 公司電腦規格低（AutoSub 以 i5-4570／內顯／8 GB 為目標）；版本待問 |
+| Q18 | 介面風格 | ✅ 明亮、電影海報感、不要 AI 味、不要卡片與說明 → [docs/08-ux-design.md](docs/08-ux-design.md) |
+| Q19 | 第一個試做案例 | ✅ 《天秤之下：死者之書的審判》（長片已完成），以同事是否喜歡為驗收 |
+
+> 明天要問同事的問題：[docs/questions-for-editor.md](docs/questions-for-editor.md)

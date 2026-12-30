@@ -32,3 +32,8 @@ samples/media/
 # Secrets
 .env
 *.key
+
+# Design mockups / pilots contain internal footage — local only
+design/mockups/*.html
+design/pilot/
+dataset/cache/
