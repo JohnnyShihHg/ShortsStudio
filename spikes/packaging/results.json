@@ -1,0 +1,74 @@
+{
+  "models_mb": 232.78,
+  "audio_file": "voiceover_60s_zh.wav",
+  "candidates": {
+    "portable_python": {
+      "name": "portable_python",
+      "runtime_mb": 104.85,
+      "smoke_cold_s": 4.998,
+      "smoke_warm_runs_s": [
+        0.602,
+        0.598,
+        0.603
+      ],
+      "smoke_warm_median_s": 0.602,
+      "smoke_info": {
+        "ok": true,
+        "python": "3.11.18",
+        "executable": "C:\\Users\\user\\AppData\\Local\\Temp\\shorts_studio_p003_test\\portable_python\\python\\python.exe",
+        "frozen": false,
+        "sherpa_onnx_version": "2.0.4",
+        "numpy_version": "2.2.6"
+      },
+      "asr_wall_s": 14.831,
+      "asr": {
+        "ok": true,
+        "python": "3.11.18",
+        "frozen": false,
+        "duration_s": 60.0,
+        "model_load_s": 3.589,
+        "vad_s": 1.082,
+        "asr_s": 9.357,
+        "total_s": 14.043,
+        "rtf": 0.174,
+        "segments": 21,
+        "char_count": 242,
+        "text_preview": "如果有一天你在深夜的就医站等最后一班车 月台上的时钟鸣鸣亭在十一点四十五分 远方的铁轨却传来轻微的震动声 你以为是末班车终于进站 可是浓雾散开之后 出现在眼前的并不是列车 而是一盏昏黄的纸灯笼 静静的悬浮在半空中 缓缓朝你的方向飘了过来 你试着转身离开 却发现身后的楼梯不见了 只剩下无止境的灰色月台 灯笼越来越近 里面的影子似乎正在对你低声说话 你听不清楚那"
+      }
+    },
+    "pyinstaller_onedir": {
+      "name": "pyinstaller_onedir",
+      "runtime_mb": 80.54,
+      "smoke_cold_s": 2.449,
+      "smoke_warm_runs_s": [
+        0.429,
+        0.415,
+        0.466
+      ],
+      "smoke_warm_median_s": 0.429,
+      "smoke_info": {
+        "ok": true,
+        "python": "3.11.18",
+        "executable": "C:\\Users\\user\\AppData\\Local\\Temp\\shorts_studio_p003_test\\pyinstaller_onedir\\asr_spike.exe",
+        "frozen": true,
+        "sherpa_onnx_version": "2.0.4",
+        "numpy_version": "2.2.6"
+      },
+      "asr_wall_s": 11.93,
+      "asr": {
+        "ok": true,
+        "python": "3.11.18",
+        "frozen": true,
+        "duration_s": 60.0,
+        "model_load_s": 2.451,
+        "vad_s": 0.875,
+        "asr_s": 8.055,
+        "total_s": 11.386,
+        "rtf": 0.1488,
+        "segments": 21,
+        "char_count": 242,
+        "text_preview": "如果有一天你在深夜的就医站等最后一班车 月台上的时钟鸣鸣亭在十一点四十五分 远方的铁轨却传来轻微的震动声 你以为是末班车终于进站 可是浓雾散开之后 出现在眼前的并不是列车 而是一盏昏黄的纸灯笼 静静的悬浮在半空中 缓缓朝你的方向飘了过来 你试着转身离开 却发现身后的楼梯不见了 只剩下无止境的灰色月台 灯笼越来越近 里面的影子似乎正在对你低声说话 你听不清楚那"
+      }
+    }
+  }
+}

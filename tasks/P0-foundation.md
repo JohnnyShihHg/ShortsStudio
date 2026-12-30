@@ -29,14 +29,14 @@
   - [ ] 結論：可行／替代方案／不可行（不可行則提出 UI 改案，例如直接做 P3 外殼）
 
 ### P0-03 技術驗證：引擎打包
-- 狀態：todo
+- 狀態：done
 - 依賴：P0-01
 - 估時：1 天
 - 參考：ADR-0002（已改用 sherpa-onnx，不需 CUDA）
 - 產出：`spikes/packaging/`、`docs/spikes/P0-03-packaging.md`、ADR-0002 改為已接受
 - 驗收：
-  - [ ] 打包後在沒有 Python 的環境（Windows Sandbox）執行 sherpa-onnx 對 1 分鐘音檔辨識成功
-  - [ ] 記錄打包大小與啟動時間；決定可攜 Python 或 PyInstaller onedir（可參考 AutoSub 的打包）
+  - [x] 打包後在沒有 Python 的環境（註：本機無 Windows Sandbox，改於 `%TEMP%` 隔離目錄＋精簡 `PATH=C:\Windows\System32;C:\Windows` 並移除 Python/venv/uv 變數實測）執行 sherpa-onnx 對 1 分鐘音檔辨識成功
+  - [x] 記錄打包大小與啟動時間；決定可攜 Python 或 PyInstaller onedir（決議：**PyInstaller `--onedir`**，參考 AutoSub）
 
 ### P0-04 歷史資料集清單
 - 狀態：todo

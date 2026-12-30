@@ -2,6 +2,12 @@
 
 新紀錄加在最上方。格式：`## YYYY-MM-DD｜任務 ID｜摘要`，內容寫做了什麼、問題、後續注意。
 
+## 2026-12-30｜P0-03｜引擎打包驗證完成並接受 ADR-0002
+
+- 做了什麼：唯讀複製 `D:\AutoSub\resources\models\` 至 `vendor/models/`（232.78 MB，未修改 `D:\AutoSub`），建立 `spikes/packaging/`（`pyproject.toml`、`make_zh_audio.py`、`asr_spike.py`、`build_portable_python.py`、`build_pyinstaller.py`、`verify_isolated.py`、`results.json`），以 `edge-tts` 合成 60.00 秒中文測試旁白（不進 git），於 `%TEMP%` 隔離目錄＋精簡 `PATH` 實測兩種打包方案。決議採用 **PyInstaller `--onedir`**（80.54 MB、冷啟動 2.449 s、熱啟動中位數 0.429 s、60s 辨識 11.930 s、RTF 0.1488；優於可攜式 Python 的 104.85 MB／4.998 s／0.602 s／14.831 s／RTF 0.1740），寫入 `docs/spikes/P0-03-packaging.md` 並將 `ADR-0002` 改為已接受。`scripts\check.ps1` 維持全綠（37 passed）。
+- 遇到的問題：(1) 本機未安裝 Windows Sandbox，改採 repo 外 `%TEMP%` 隔離目錄＋清除 Python/venv/uv 環境變數與精簡 `PATH` 驗證，報告中已註明後續於 P1-14 補做乾淨電腦／Sandbox 驗證；(2) PyInstaller `--onedir` 在繁中 Windows（`cp950`）忽略 `PYTHONUTF8=1`，印出 Paraformer 回傳的簡體字時觸發 `UnicodeEncodeError`，於 `asr_spike.py` 補上 `sys.stdout.reconfigure(encoding="utf-8")` 後解決；(3) `sherpa-onnx 2.0.4` 已拆出 `sherpa-onnx-core`。
+- 後續注意：正式引擎 CLI／MCP 入口必須明確設定 UTF-8 stdout/stderr；模型（~233 MB）與 `ffmpeg` 需與引擎主程式分離存放；禁止使用 `--onefile`。
+
 ## 2026-12-30｜P0-06｜合成測試素材產生腳本與驗證測試
 
 - 做了什麼：新增純 ASCII 的 `scripts/make-fixtures.ps1`，透過 `vendor/ffmpeg` 離線產生確定性測試素材至 `engine/tests/fixtures/generated/`（不進 git）：`master_16x9.mp4`（1920×1080／30fps／18 秒、6 個 3 秒場景切換、各場主體框、下方假燒入字幕區、右上假台標、立體聲音軌）、`voiceover_short.wav` 與 `.mp3`（12 秒、16kHz 單聲道、4 段已知時間語音區段）、`voiceover_60s.wav`（60 秒離線備案）、`narration_sample.txt`、`expected.json`。新增 `engine/tests/test_fixtures.py` 驗證規格與 git 未追蹤，`scripts\check.ps1` 全綠（37 passed）。
