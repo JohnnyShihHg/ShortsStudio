@@ -1,79 +1,80 @@
-# 04 MCP 工具與 UI 介面
+# 04 核心工具註冊表（ToolRegistry）、MCP 與本機 API
+
+> 依 [ADR-0009](adr/0009-standalone-cli-oauth-slim-workflow.md) 更新：所有工具統一註冊在 Python 核心 `ToolRegistry`，**固定全數公開（不隨階段動態隱藏，確保 LLM Prompt Cache 命中並支援跨步驟查劇本）**。同一份註冊表同時變出「本機 HTTP API（供桌面 UI 即時手動操作）」與「本機 MCP 伺服器（供背景託管之官方 `claude`／`codex`／`gemini` CLI 與 Antigravity 呼叫）」。
 
 ## 1. 通則
 
-- 會修改資料的工具都帶 `base_version`；版本落後 → `version_conflict` ＋ 差異。
-- 修改鎖定內容 → `locked`；不在目前階段開放 → `stage_not_active`。
-- 修改類工具回傳固定格式：
+- 修改類工具皆帶 `base_version`；版本落後回傳 `version_conflict` 與最新差異。
+- 修改 `locked: true` 內容（且呼叫者為 `model`）→ 回傳 `locked` 拒絕修改。
+- 前置產出物尚未就緒時（例如尚未匯入配音就呼叫時間軸調整）→ 回傳白話提示（`precondition_not_met`），而非隱藏工具。
+- AI 的大段修改（擬口白、換開頭、巡檢換鏡）優先寫入產出物的 **`proposal`（副導紅筆提案）** 欄位，透過本機 SSE 即時推播至桌面 UI，由同事點「採用／不要」決定（或明確下令直接套用時才直接改正式內容）。
+- 修改類工具固定回傳精簡非技術語言摘要與結構化狀態：
 
 ```json
-{ "version": 43, "total_ms": 37200, "diff": ["v05: picture replaced (sh_088 → sh_131)"],
-  "violations": [{ "rule": "crop_cuts_subject", "clip": "v07", "detail": "主體框 30% 在畫面外" }],
-  "user_edits_since_your_last_call": ["v02 crop moved by user", "n07 text edited by user"] }
+{
+  "version": 43,
+  "total_ms": 37200,
+  "diff": ["v05: 已寫入副導紅筆換鏡建議 (sh_088 → sh_131)"],
+  "violations": [{ "rule": "crop_cuts_subject", "clip": "v07", "detail": "主體框約 30% 在畫面外" }],
+  "user_edits_since_last_call": ["使用者手動微調了 v02 裁切位置", "使用者修正了 n07 字幕錯字"]
+}
 ```
 
-- 回傳兩份：`content`（給 AI 的精簡文字，**用非技術語言**）與 `structuredContent`（給 UI）。超過 1 MiB 的資料由 UI 專用工具分批抓。
-
-## 2. 共通工具（任何階段可用）
+## 2. 專案與共通工具
 
 | 工具 | 說明 |
 |---|---|
-| `list_projects()` / `open_project(path)` / `create_project(master, script_docx?, workflow?)` | 專案（支援直接選共用資料夾中的長片與劇本） |
-| `get_project()` | 摘要、各階段狀態、目前階段 |
-| **`sync(since_version?)`** | 每輪第一步：狀態摘要、使用者修改紀錄、目前選取與播放位置 |
-| `job_status(job_id?)` | 背景工作進度 |
-| `open_studio(view?, focus?, play_range?)` | 開啟／更新側欄 UI，帶使用者看某處 |
-| `advance_stage()` / `reopen_stage(stage_id)` | 提交、重開階段 |
-| `search_shots(query, filters?, k=8)` | 依描述／劇本段落／標籤搜尋鏡頭；程式排序（語意＋偏好＋品質） |
-| `inspect_frames(shot_id \| range, n=4)` | 回傳圖片讓 AI 看畫面 |
-| `get_preferences(scope?)` / `remember_preference(rule, scope)` / `review_learned()` | 偏好 |
-| `import_assets(paths[], origin?, provenance?, request_id?)`、`create_asset_request(beat_id, need, duration_ms)`、`list_asset_requests()` | 外部素材 |
+| `list_projects()` / `open_project(path)` / `create_project(master, script_docx?, title?)` | 專案建立與開啟（支援共用資料夾長片、自動於 `01 腳本` 搜尋同集劇本、預設存本機 `Videos\ShortsStudio`） |
+| `get_project()` / `sync(since_version?)` | 專案狀態摘要、目前步驟分頁、選取片段、播放頭位置與近期手動修改紀錄 |
+| `job_status(job_id?)` | 背景索引／對齊／出片進度查詢與取消 |
+| `focus_studio(step?, focus_id?, play_range?)` | 引導桌面 UI（或外掛畫面）跳至指定步驟與片段並預覽 |
+| `search_shots(query, filters?, k=8)` | 依劇本對照、描述、分類法標籤搜尋鏡頭；程式確定性加權排序（語意＋偏好＋品質） |
+| `inspect_frames(shot_id \| range, n=4)` | 回傳本機代理檔擷取之縮圖供 AI 看畫面 |
+| `get_preferences(scope?)` / `remember_preference(rule, scope)` / `review_learned()` | 讀取與管理結構化偏好與口白修改範例 |
+| `import_assets(paths[], origin?, provenance?, request_id?)` / `create_asset_request(...)` / `list_asset_requests()` | 外部補拍素材（Flow 影片／Gemini 靜態圖）匯入與缺鏡需求單 |
 
-## 3. 各階段工具
+## 3. 各功能域工具（固定全註冊）
 
-### ingest（system，背景）
-`ingest_status()`。
-**看圖標註（外掛模式由宿主 AI 執行，不需另外 API Key）**：`get_untagged_shots(batch=12)` 回傳縮圖拼貼 → AI 看圖 → `write_shot_annotations(items[])`（描述、標籤、主體框）。有 API Key 或獨立模式時改由引擎呼叫看圖模型（可設定）。
+### 索引與候選延遲標註（ingest & annotate）
+- `ingest_status()`：查詢代理檔、切鏡、台詞（既有 SRT 或底部差異 OCR）進度。
+- **劇本引導式候選延遲標註（Candidate-Only VLM）**：不強求開工先把全片 200 顆鏡頭看過一遍；透過 `get_untagged_shots(shot_ids? | batch=12)` 針對入圍候選鏡頭回傳縮圖拼貼 → AI 看圖 → `write_shot_annotations(items[])` 寫回描述、英文分類標籤與主體框。
 
-### narrate（human_with_ai）
-`get_script(range?)`（劇本結構）、`get_story_lines(range?)`（長片原台詞＋鏡頭縮圖 ID）、`propose_narration(beats[], base_version)`、`update_narration(ops, base_version)`、`estimate_narration_duration()`（依字數與語速估算，可用歷史配音校正語速）、`export_narration_txt()`（一行一句，給 TTS／AutoSub）
+### ① 口白（narrate）
+- `get_script(range?)`、`get_story_lines(range?)`
+- `propose_narration(beats[], reason?, base_version)`（寫入紅筆提案或初稿）
+- `save_narration(beats[], base_version)`、`resolve_narration_proposal(target_id, accept)`
+- `estimate_narration_duration()`（依字數與歷史配音語速確定性估算）
+- `export_narration_text(mode="subtitle_lines" | "tts_paragraphs")`（一行一句字幕稿 ／ 同 beat 串接自然標點之 TTS 配音稿）
 
-### voice（human → system）
-`import_voiceover(path)`、`align_voiceover()`（強制對齊，回報念錯／漏句）、`get_alignment()`
+### ② 配音與對齊（voice）
+- `import_voiceover(paths[], gap_ms=180)`（支援單一整段音檔，或多個分句 TTS MP3 自動依序拼接）
+- `align_voiceover()`（`sherpa-onnx` 強制對齊，完成後**自動觸發確定性 `build_timeline()`** 產出初版時間軸）
+- `get_alignment()`、`update_caption_text(line_id, caption_text)`（不重配音僅修字幕文字）
 
-### storyboard（ai）
-`build_timeline()`：程式依口白與對齊結果，為每個 beat 挑選長片的**連續段落**（不是一句一個鏡頭；一段約 3–12 秒、涵蓋 2–5 句，保留長片本身的剪接節奏），段落交界吸附句子起點；支援「依序取一整段劇情」與「跳著取」兩種策略；套用每顆內部鏡頭的裁切、版面、字幕遮罩、配樂底。AI 再用 arrange 工具依 `picture_hint` 與看圖結果微調。 節奏依 `pacing`（預設 standard：可見鏡頭平均約 2.2 秒、上限 3.5 秒，比同事現行稍快）；`set_pacing(fast|standard|relaxed)` 可整條重排（保留鎖定段落）。
+### ③ 自動初排與剪接調整（arrange）
+- `build_timeline(strategy="auto" | "sequential" | "selective", pacing?)`：**純 Python 確定性程式**，依口白句界、劇本段落對照與 `pacing` 挑選長片連續段落（涵蓋 2–5 句口白），套用內部每顆鏡頭 `shots[]` 預設版面（單人 `fill`、雙人／寬景 `fit_blur`）、裁切建議、燒入字幕遮罩與配樂底（含結尾 `hold_ms` 裁切與淡出）。
+- `get_timeline()`、`set_pacing(fast | standard | relaxed)`（保留 `locked` 段落重算）
+- `propose_clip_replacement(clip_id, src, reason, base_version)`（副導紅筆換鏡建議）
+- `replace_src`、`pick_candidate`、`split_clip(clip_id, at_line_id)`、`trim_clip`、`slip_clip`
+- `set_layout(clip_id, layout, shot_id?)`、`set_crop(clip_id, crop, shot_id?)`、`set_fx`、`set_music`、`set_lock`、`undo(txn?)`
 
-### arrange（human_with_ai）
-`get_timeline()`、`replace_src(clip_id, src)`、`move_clip`、`trim_clip`、`slip_clip`、`split_clip(clip_id, at_line)`、`set_layout(clip_id, fill|fit_blur|fit_black)`、`set_crop(clip_id, crop)`、`set_fx(clip_id, fx)`、`set_music(src|none)`、`show_candidates(clip_id, refs[])`、`unlink`／`link`（原片聲音模式）、`undo(txn?)`
+### ④ 交付與品管（deliver）
+- `export_capcut_draft()`（產生新剪映草稿資料夾，自動展開 `shots[]` 為無縫相接 `segment`、寫入微秒對齊時間、模糊遮罩、字幕與獨立台標軌）
+- `export_srt()`、`render_video(kind="preview" | "final")`（mp4 備案）、`get_qc_report()`
 
-### deliver（system）
-`export_capcut_draft()`（寫入剪映草稿目錄，回報路徑）、`export_srt()`、`render(kind="preview"|"final")`（mp4 備案）、`get_qc_report()`、`run_post_step(name)`
+## 4. 桌面 UI 與背景官方 CLI 的互動流程
 
-## 4. UI 專用工具（AI 看不到，`visibility: ["app"]`）
-
-`app_get_view_data(view)`、`app_apply_ops(ops, base_version)`、`app_set_selection(ids)`、`app_pick_candidate(clip_id, ref)`、`app_media_url(asset_id, kind)`、`app_advance_stage()`、`app_press_button(stage, button_id)`、`app_import_file(kind)`。
-
-## 5. 按鈕優先與上下文交接
-
-| UI 動作 | HostBridge | AI 看到 |
+| 使用者動作 | 執行路徑 | 畫面回饋 |
 |---|---|---|
-| 按「AI 擬口白」「換個開頭」等按鈕 | `sendMessage(manifest 裡的 prompt)` | 一則使用者訊息 |
-| 點選某句口白或某顆鏡頭 | `attachContext` | 提示標籤「已選取 n07／v03」 |
-| 手改口白、拖拉、裁切 | `app_apply_ops` ＋ `attachContext` 摘要 | 提示標籤＋下次 `sync` 的修改紀錄 |
-| 鏡頭上的「換畫面」按鈕 | `sendMessage("v03 換一顆更有壓迫感的畫面")` | 使用者訊息 |
-| AI 呼叫 `open_studio(focus)` | `onToolResult` | 畫面跳轉並播放 |
+| 手動改口白、改字幕錯字、點選候選鏡、拖拉裁切、切換節奏、匯入配音、放進剪映 | `HttpHostBridge.callTool()` → 本機 HTTP `/api/tools/<name>` → `ToolRegistry` | **毫秒級立即反應並存檔**，完全不需經過 AI |
+| 點擊快捷動詞（「擬初稿」「換個開頭」「讓它再找找」）或在底部輸入線送出要求 | `HttpHostBridge.sendPrompt()` → 引擎 `runtime/` 喚醒背景官方 `claude`／`codex`／`gemini` CLI（自動夾帶目前步驟、選取片段與近期手動修改，免先呼叫 `sync`）→ CLI 經本機 MCP 呼叫 `propose_*` | 送出瞬間目標區塊顯示**「副導正在看劇本／挑畫面…」**（鎖定防重複連點），SSE 收到工具結果後即時浮現**朱紅副導紅筆筆記** |
 
-純手動操作（改字、拖拉、裁切、匯入配音、輸出草稿）**不需要 AI**。
-
-## 6. Skills（隨外掛發布，`plugin/skills/`）
+## 5. Skills（`plugin/skills/`，官方 CLI 與 Antigravity 共用）
 
 | Skill | 內容 |
 |---|---|
-| `shorts-studio-operator` | 操作規則：每輪先 `sync`、用編號溝通、不碰鎖定、秒數交給工具、大改用整包、出錯重新同步、**回覆用非技術語言** |
-| `story-narration` | Short 口白寫法：第一人稱或旁白視角、開頭拋問題、一行 4–9 字、約 25 句、鋪陳 → 升高 → 停在懸念、**不揭露結局與關鍵反轉**；以歷史口白（外送、特平案、天空無僥倖）為範例 |
-| `shot-picking` | 依口白挑畫面：**以段落為單位**（長片連續範圍）、畫面要對得上這幾句話、避免重複、雙人鏡頭用 `fit_blur` 或平移、缺鏡就開需求單 |
-| `shot-annotation` | 看圖標註：描述寫法、標籤定義、主體框標法 |
-| `edit-qc`（P2） | 品管清單 |
-
-學到的偏好不寫進 SKILL.md，透過 `get_preferences` 讀取（[05](05-preference-learning.md)）。
+| `shorts-studio-operator` | 操作規則：用編號溝通、絕不碰 `locked` 段落、秒數交給確定性工具、修改優先發紅筆提案（`propose_*`）、**所有說明與理由一律用非技術白話文** |
+| `story-narration` | Short 口白心法：第一人稱或懸疑旁白、冷開場拋問題、一行 4–9 字、約 22–28 句、鋪陳 → 升高 → 停在懸念、**絕不揭露結局與關鍵反轉**（附歷史口白範例） |
+| `shot-picking` | 段落選鏡心法：**以長片連續段落為單位**（保留長片原切點節奏）、畫面對齊該段口白語意、避免重複、雙人或寬景設 `fit_blur`、長片無對應畫面則開缺鏡需求單 |
+| `shot-annotation` | 候選鏡頭看圖標註：一句話描述、英文穩定分類標籤、主體比例框 `[x, y, w, h]` |
+| `edit-qc`（P2） | 品管檢查清單 |

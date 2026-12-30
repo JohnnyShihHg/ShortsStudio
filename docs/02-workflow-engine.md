@@ -1,120 +1,72 @@
-# 02 流程引擎（為「流程會改」而設計）
+# 02 輕量流程協調、系列模板與過期追蹤
 
-流程一定會改：可能多一道主管審核、改成同事先寫口白、直接串 TTS、換成 60 秒、換系列。
-所以流程**不寫在程式裡**：
+> 依 [ADR-0009](adr/0009-standalone-cli-oauth-slim-workflow.md) 瘦身修訂：**保留真彈性（系列模板 YAML、快捷動詞提示詞設定、產出物因果版本 `based_on` 過期追蹤）**，移除會造成開工阻塞、跨步查詢失明與 Prompt Cache 失效的重型 DAG 簽核狀態機與動態工具隱藏。
 
-> **流程 ＝ 由「階段」組成的設定檔；階段之間只透過「產出物」交接；節目外觀由「系列模板」決定。**
+## 1. 核心設計哲學：四個自由分頁 ＋ 三份因果產出物
 
-## 1. 四個概念
+剪輯工作台不是單向公文簽核系統，而是**四個隨時可來回切換的工作分頁**，背後對應有明確因果依賴的版本化產出物：
 
-| 概念 | 說明 | 例子 |
+```mermaid
+flowchart LR
+  BG["背景非阻塞索引 (ingest)：單次讀母帶產 540p 代理檔 + 鏡頭切點 + 既有 SRT / 底部差異 OCR"]
+  S1["① 口白 (narrate) → narration/vN"]
+  S2["② 配音 (voice) → voiceover/vN"]
+  AUTO["確定性初排 build_timeline (<1s 程式自動算)"]
+  S3["③ 剪接 (arrange) → timeline/working (提交存 vN)"]
+  S4["④ 交付 (deliver) → 剪映草稿 + SRT (+ 備案 mp4)"]
+
+  S1 --> S2 --> AUTO --> S3 --> S4
+  BG -. "劇本/既有 SRT 0 秒供口白；代理檔與切點供初排與預覽" .-> S1
+  BG -.-> AUTO
+```
+
+### 解決的三大流程卡點
+1. **0 秒開工、不鎖死等待 `media_index`**：只要選好長片並找到 `劇本.docx`（或既有長片 `.srt`），同事立刻就能在「① 口白」擬稿與修改；背景同時轉 540p 代理檔與切鏡頭，互不阻塞。
+2. **步驟 ② → ③ 確定性無縫銜接**：同事在「② 配音」拖入單檔或多檔分句 MP3 完成強制對齊後，**由 Python 引擎確定性程式立刻執行 `build_timeline()`（< 1 秒）**，依劇本段落對照、節奏（`pacing`）與預設裁切排好初版時間軸並切入「③ 剪接」，不卡在等待 AI 多輪對話。AI 的看圖選鏡與微調以非阻塞的「副導紅筆提案」疊加其上。
+3. **自由切分頁、工具不隱藏**：同事在「③ 剪接」隨時可點回「① 口白」查看或複製配音文字、點回「② 配音」重聽；`ToolRegistry` 中的所有工具固定全數註冊（保留 LLM Prompt Cache，且讓 AI 在剪接時仍可呼叫 `get_script` 查長片劇本），僅在寫入型工具內部檢查前置資料是否就緒。
+
+## 2. 過期（Stale）偵測與兩級文字修改
+
+每個下游產出物都記錄 `based_on`（例如 `voiceover/v2` 記錄 `based_on.narration = "narration/v3"`，`timeline` 記錄 `based_on.voiceover = "voiceover/v2"`）：
+
+| 使用者動作 | 是否觸發下游過期？ | 系統行為 |
 |---|---|---|
-| **產出物（artifact）** | 有型別、有 JSON Schema、有版本的資料 | `script`、`media_index`、`narration`、`voiceover`、`timeline`、`capcut_draft`、`render_output`、`captions`、`qc_report` |
-| **階段（stage）** | 吃某些產出物、產出某些產出物；有負責人類型、UI 畫面、可用工具、按鈕、關卡 | `ingest`、`narrate`、`voice`、`storyboard`、`arrange`、`deliver` |
-| **流程（workflow）** | 階段的組合與參數 | `workflows/ai-story-short-v1.yaml` |
-| **系列模板（series）** | 台標、字幕樣式、遮罩、結尾卡、預設長度 | `series/ebc-ai-story.yaml` |
+| **僅改字幕顯示文字**（在步驟 ② 或 ③ 修正同音錯字「他→她」、刪標點、長句拆兩行短字幕，配音不重錄） | **否** | 直接更新字幕顯示文字覆寫與時間切點，不打回步驟 ①，不影響已排好的畫面段落 |
+| **改台詞內容並需重配音**（在步驟 ① 增刪改句子或重排順序，產生新版 `narration/v4`） | **是**（`voiceover` 與 `timeline` 標示「有新版口白待同步」） | 頂部步驟列以朱紅點提示；匯入新配音對齊後，局部重跑受影響句子的段落，**所有 `locked: true` 與使用者手動指定過的段落原封不動保留** |
+| **切換節奏預設**（`快 / 標準 / 緩`） | 否（直接重算未鎖定段） | `set_pacing(fast\|standard\|relaxed)` 重新切分未鎖定段落的可見鏡頭上限，保留 `locked: true` 段落 |
 
-## 2. 主流程設定
+## 3. 設定檔化的「真彈性」範圍
+
+真正會隨節目系列、集數長度與話術微調的項目，全部抽成設定檔，免改程式碼：
+
+1. **系列模板 `series/<id>.yaml`**（詳見 [03-data-model.md](03-data-model.md) §8）：
+   - 畫布規格（`1080×1920`、`30fps`）、目標長度（`target_ms: 40000`、`tolerance_ms: 3000`）
+   - 節奏預設（`fast` / `standard` 預設可見鏡頭平均 2.2 秒 / `relaxed` 約同事現行 2.8 秒）
+   - 台標素材與剪映座標、原片燒入字幕（及選配原片台標）遮罩預設、剪映字幕樣式、結尾卡、口白與配樂響度壓低（ducking）參數。
+2. **流程預設與快捷動詞設定 `workflows/ai-story-short-v1.yaml`**：
+   - 綁定系列模板、分鏡分類法（`taxonomy: ai-story`）、預設交付項目（`[capcut_draft, srt]`）以及各步驟畫面的**快捷動詞提示詞**：
 
 ```yaml
-# workflows/ai-story-short-v1.yaml
 id: ai-story-short-v1
 name: AI 說故事 Short（口白驅動）v1
 schema: 1
 series: ebc-ai-story
 params:
   target_ms: 40000
-  tolerance_ms: 3000            # 口白配音長度不可精準控制，容許範圍較寬
+  tolerance_ms: 3000
   taxonomy: ai-story
   narration_skill: story-narration
-  pacing: standard            # 節奏：standard（預設，比同事現行稍快：可見鏡頭平均約 2.2 秒）｜fast（約 1.8 秒）｜relaxed（約同事現行 2.8 秒）
-background:
-  - stage: ingest               # 匯入長片即在背景跑
-stages:
-  - id: narrate                 # ① 寫口白
-    stage: narrate
-    owner: human_with_ai        # AI 先擬，同事修改
-    gate: approve
-  - id: voice                   # ② 配音與對齊
-    stage: voice
-    owner: human                # 同事匯入 TTS MP3（之後可改 owner: system 直接串 TTS）
-    gate: none                  # 對齊完成自動往下
-  - id: storyboard              # ③ AI 依口白挑鏡頭、排時間軸
-    stage: storyboard
-    owner: ai
-    gate: none
-  - id: arrange                 # ④ 同事調整
-    stage: arrange
-    owner: human_with_ai
-    gate: approve
-  - id: deliver                 # ⑤ 交付
-    stage: deliver
-    owner: system
-    params:
-      outputs: [capcut_draft, srt]   # 備案：[video_9x16, srt]
-      post_steps: []
+  pacing: standard
+  outputs: [capcut_draft, srt]
+buttons:
+  narrate:
+    - { id: draft,    label: "擬初稿",     prompt: "依 story-narration 規則，從劇本擬一版 Short 口白提案" }
+    - { id: new_hook, label: "換個開頭",   prompt: "保留後段，重寫前 3 句開頭紅筆提案，要更有懸念" }
+    - { id: shorter,  label: "再短一點",   prompt: "刪減到估計長度落在目標內，保留結尾懸念，以紅筆提案呈現" }
+    - { id: variants, label: "三種切入角", prompt: "給三種不同切入角度的口白版本，各附一句白話說明" }
+  arrange:
+    - { id: refine,   label: "副導巡一遍", prompt: "檢查目前時間軸有沒有畫面跟口白搭不上或主體被切到的段落，提出紅筆換鏡建議" }
+    - { id: alt_shot, label: "讓它再找找", prompt: "針對目前選取的段落，再找 3 段更有張力的候選畫面" }
 ```
 
-次要流程（同一引擎，不同設定）：`workflows/ai-story-short-original-audio-v1.yaml`——不配新口白，直接重切原片台詞（`narrate` 改為「挑原片台詞」、無 `voice`）。P2 視需要實作。
-
-## 3. 階段宣告（manifest）
-
-```yaml
-# engine/shorts_studio/stages/narrate/manifest.yaml
-id: narrate
-version: 1
-inputs:  [media_index]
-optional_inputs: [script, preferences]
-outputs: [narration]
-owner_kinds: [human_with_ai, ai, human]
-view: narration_editor
-tools: [get_script, get_story_lines, search_shots, inspect_frames, propose_narration, update_narration, estimate_narration_duration]
-skills: [story-narration]
-buttons:                          # 按鈕優先 UI：按鈕 → 預設指令
-  - { id: draft,     label: "AI 擬口白",   prompt: "依 story-narration 規則，從劇本擬一版 Short 口白" }
-  - { id: new_hook,  label: "換個開頭",     prompt: "保留後段，重寫前 3 句開頭，要更有懸念" }
-  - { id: shorter,   label: "再短一點",     prompt: "刪減到估計長度落在目標內，保留結尾懸念" }
-  - { id: variants,  label: "給我三種版本", prompt: "給三種不同切入角度的口白版本，各附一句說明" }
-```
-
-按鈕在外掛模式下透過 `sendMessage` 把 `prompt` 送給 AI；獨立模式直接交給自家 AI 迴圈。沒有 AI 也能手動編輯。
-
-## 4. 狀態機與「過期」傳遞
-
-```mermaid
-stateDiagram-v2
-  [*] --> pending
-  pending --> active: 輸入產出物都就緒
-  active --> review: 負責人提交（gate=review/approve）
-  review --> done: 核可
-  review --> active: 退回
-  active --> done: gate=none
-  done --> active: reopen
-  done --> stale: 上游產出物有新版本
-  stale --> active: 重新處理（保留已鎖定內容）
-```
-
-- 例：時間軸排好後同事改了第 7 句口白並重新配音 → `voice`、`storyboard`、`arrange` 標過期；重跑時只重排受影響的句子，**已鎖定的鏡頭保留**。
-
-## 5. 工具隨階段開放
-
-MCP 伺服器依目前作用中的階段組合可用工具（`sync`、`get_project` 等共通工具永遠可用），避免 AI 在調整階段誤呼叫重寫口白的工具。
-
-## 6. 常見流程變更怎麼做
-
-| 需求 | 做法 | 要寫程式？ |
-|---|---|---|
-| 改成 60 秒 | 改 `params.target_ms` 或系列模板 | 否 |
-| 同事自己寫口白，AI 只排片 | `narrate.owner: human` | 否 |
-| 初版時間軸也要人先看 | `storyboard.gate: review` | 否 |
-| 加主管審核 | 插入通用 `stage: approval` | 否 |
-| 換系列（台標、字幕樣式） | 新的 `series/*.yaml` | 否 |
-| 直接串 TTS 服務 | `voice.owner: system` ＋ TTS 轉接器 | 只寫轉接器 |
-| 不配口白、重切原片台詞 | 改用 original-audio 流程 | 寫一個「挑原片台詞」階段 |
-| 只要 mp4 不要剪映草稿 | `deliver.params.outputs: [video_9x16, srt]` | 否 |
-| 新素材來源（Veo API、素材庫） | 新增匯入器 | 只寫匯入器 |
-
-## 7. 版本相容
-
-- workflow、manifest、系列模板都有 `version`；專案記錄建立時的版本。
-- 開啟舊專案時若有新版，提示「沿用」或「升級」（升級需 migration）。
+3. **次要流程預留（P2 選配）**：`original-audio`（不配新口白、重切原片台詞與音畫分離 J/L-cut）保留於 `timeline.v1` 的 `A3` 軌與 `links` 結構中，待同事確認有實際需求再實作對應分頁模式。

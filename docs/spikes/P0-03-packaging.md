@@ -18,7 +18,7 @@
 - **隔離環境說明**：本開發機未安裝 Windows Sandbox（`where.exe WindowsSandbox.exe` 查無），因此改採以下嚴格隔離方式驗證「無 Python 環境可執行」：
   - 將打包產物、模型與測試音檔全部複製到 repo 外的 `%TEMP%\shorts_studio_p003_test\`；
   - 清除所有 `PYTHON*`、`VIRTUAL_ENV`、`UV_*`、`CONDA*` 等環境變數，僅保留系統基本變數並將 `PATH` 縮減為 `C:\Windows\System32;C:\Windows`（確保完全不會碰到系統 Python 或開發 `.venv`）。
-  - **後續建議**：P1-14 產出安裝檔後，仍建議在 Windows Sandbox 或一台未安裝開發環境的同事電腦（i5-4570／內顯／8 GB）做一次最終冒煙測試。
+  - **後續建議**：P1-16 產出安裝檔後，仍建議在 Windows Sandbox 或一台未安裝開發環境的同事電腦（i5-4570／內顯／8 GB）做一次最終冒煙測試。
 
 ## 2. 實測比較表
 

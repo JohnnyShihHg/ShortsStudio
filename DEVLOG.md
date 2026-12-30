@@ -2,6 +2,12 @@
 
 新紀錄加在最上方。格式：`## YYYY-MM-DD｜任務 ID｜摘要`，內容寫做了什麼、問題、後續注意。
 
+## 2026-12-30｜ADR-0009｜架構審查收斂：獨立桌面優先、託管官方 CLI OAuth、ToolRegistry 雙接頭與流程瘦身
+
+- 做了什麼：完成全儲存庫架構與可行性審查，經使用者拍板新增 `docs/adr/0009-standalone-cli-oauth-slim-workflow.md`（已接受），並同步更新 `README.md`、`AGENTS.md`、`ADR-0001/0002/0003/0005/0006`、`docs/01`–`08` 與 `tasks/P0`–`P4`。保留夥伴已完成的 `P0-01`、`P0-03`、`P0-05`、`P0-06` 全部程式碼與測試成果；重排 P0 讓 `P0-07`（剪映草稿實測）與 `P0-02`（官方 CLI 連本機 MCP＋雙緩衝影音預覽）無須等待 `P0-04` 最優先執行，並新增 `P0-11` 於進 P1 前一次性原地補齊 Schema v1（豁免 migration）；P1 改按垂直切片推進直接交付獨立桌面視窗外殼，P3 瘦身為企業 API／Vertex AI 直連與自動更新。
+- 遇到的問題：(1) Antigravity `aux_pane` 側欄寬度（~600px）裝不下 1280px 海報三欄版面，而 `global` 全頁不支援 `sendMessage`；(2) 原流程引擎「動態隱藏 MCP 工具」與獨立 `storyboard (owner: ai)` 階段會造成跨步查劇本失明、Prompt Cache 失效與步驟斷鏈；(3) 跨文件存在分類法中英文列舉不一致、長片台詞來源優先序相反及任務編號漂移，已全數對齊；(4) 開發機目前未裝 `cargo`/`rustc`/`cl` 與 `claude`/`codex`/`gemini` CLI（`node` 已安裝），已納入 `P0-02` 環境驗證項目。
+- 後續注意：開工下一步依 `tasks/P0-foundation.md` 順序優先執行 `P0-07`（需使用者核准唯讀存取 `\\10.3.19.234\...`）與 `P0-02`；低規目標硬體（i5-4570／8 GB）務必遵守 ONNX 模型隨用隨卸、既有 SRT 優先短路、前端禁用 `<video>` 上層即時 `backdrop-filter`。
+
 ## 2026-12-30｜P0-03｜引擎打包驗證完成並接受 ADR-0002
 
 - 做了什麼：唯讀複製 `D:\AutoSub\resources\models\` 至 `vendor/models/`（232.78 MB，未修改 `D:\AutoSub`），建立 `spikes/packaging/`（`pyproject.toml`、`make_zh_audio.py`、`asr_spike.py`、`build_portable_python.py`、`build_pyinstaller.py`、`verify_isolated.py`、`results.json`），以 `edge-tts` 合成 60.00 秒中文測試旁白（不進 git），於 `%TEMP%` 隔離目錄＋精簡 `PATH` 實測兩種打包方案。決議採用 **PyInstaller `--onedir`**（80.54 MB、冷啟動 2.449 s、熱啟動中位數 0.429 s、60s 辨識 11.930 s、RTF 0.1488；優於可攜式 Python 的 104.85 MB／4.998 s／0.602 s／14.831 s／RTF 0.1740），寫入 `docs/spikes/P0-03-packaging.md` 並將 `ADR-0002` 改為已接受。`scripts\check.ps1` 維持全綠（37 passed）。

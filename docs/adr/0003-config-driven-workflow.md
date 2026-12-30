@@ -1,6 +1,6 @@
 # ADR-0003 以設定檔定義流程、階段以產出物交接
 
-- 狀態：已接受（2026-12-30）
+- 狀態：已接受（2026-12-30）；**範圍已被 [ADR-0009](0009-standalone-cli-oauth-slim-workflow.md) 瘦身修訂**（保留 `series/*.yaml`、按鈕預設提示詞與產出物 `based_on` 過期追蹤；移除 `stage-manifest` 通用 DAG、簽核狀態機與動態工具顯隱）
 
 ## 背景
 

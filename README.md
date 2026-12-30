@@ -15,11 +15,11 @@
 
 ## 一句話架構
 
-**核心引擎（Python，無 UI）＋ 可替換的外殼**：
-- **P1–P2 外掛模式**：MCP 伺服器掛進 Antigravity，側欄 MCP App，**按鈕為主**（按鈕背後送預設指令給 AI）。
-- **P3 獨立模式**：Tauri 桌面 App＋自帶聊天室，沿用同一核心與 UI；若 P1 試用顯示同事用 Antigravity 有困難，P3 提前。
-- 流程（`workflows/*.yaml`）、系列外觀（`series/*.yaml`：台標、字幕樣式、遮罩）都是設定檔。
-- 交付物：**剪映草稿**（主要）＋ mp4／SRT（備案）。語音引擎沿用 AutoSub（sherpa-onnx，CPU）。
+**核心引擎（Python `ToolRegistry` 雙接頭，無 UI）＋ 獨立桌面外殼**：
+- **P1–P2 獨立桌面 MVP（主外殼）**：Tauri v2（WebView2）桌面視窗呈現完整海報介面（`docs/08`，無傳統聊天室氣泡牆，僅極簡輸入線＋副導紅筆提案）；手動操作經本機 HTTP API 直連引擎（零延遲、無 AI 亦可獨立完成）；AI 能力由背景**託管官方 CLI 執行期**（`claude`／`codex`／`gemini` CLI，官方瀏覽器 OAuth 登入使用訂閱流量）透過**本機 MCP 伺服器**呼叫同一組工具。同一個 MCP 伺服器亦直接相容 Antigravity 外掛供工程開發除錯。
+- **P3 進階擴充**：企業統一計費 API Key／Vertex AI Google OAuth 直連 `ToolRegistry`、自動更新與程式碼簽章、主動品管紅筆提醒。
+- 系列外觀（`series/*.yaml`：台標、字幕樣式、遮罩、節奏）與快捷按鈕提示詞皆為設定檔；產出物以 `based_on` 追蹤過期狀態。
+- 交付物：**剪映草稿**（主要）＋ SRT／mp4（備案）。語音引擎沿用 AutoSub（sherpa-onnx，CPU）。
 
 ## 文件導覽
 
@@ -29,14 +29,14 @@
 | [docs/notes/2026-12-30-share-survey.md](docs/notes/2026-12-30-share-survey.md) | **同事實際流程調查**（最重要的背景） |
 | [docs/00-vision.md](docs/00-vision.md) | 目標、主流程、非目標 |
 | [docs/01-architecture.md](docs/01-architecture.md) | 分層、外掛 → 獨立 App、目錄、跨電腦 |
-| [docs/02-workflow-engine.md](docs/02-workflow-engine.md) | 流程引擎與 `ai-story-short-v1` |
+| [docs/02-workflow-engine.md](docs/02-workflow-engine.md) | 輕量流程協調、系列模板與過期追蹤 |
 | [docs/03-data-model.md](docs/03-data-model.md) | 資料結構 |
 | [docs/04-mcp-tools.md](docs/04-mcp-tools.md) | MCP 工具與 UI 介面 |
 | [docs/05-preference-learning.md](docs/05-preference-learning.md) | 偏好學習 |
 | [docs/06-packaging.md](docs/06-packaging.md) | 安裝包與部署 |
 | [docs/07-roadmap.md](docs/07-roadmap.md) | 階段與關卡 |
 | [docs/08-ux-design.md](docs/08-ux-design.md) | **介面與體驗設計**（明亮、海報感、不要 AI 味） |
-| [docs/adr/](docs/adr/) | 決策紀錄（最新：ADR-0008） |
+| [docs/adr/](docs/adr/) | 決策紀錄（最新：ADR-0009） |
 | [tasks/](tasks/) | **各階段任務** |
 | [DEVLOG.md](DEVLOG.md) | 開發日誌 |
 
@@ -57,7 +57,7 @@
 | Q3 | 選圖範圍 | ✅ 主要從長片挑；外部素材入口（Flow／Gemini 補鏡頭） |
 | Q4 | 測試樣本 | ✅ 共用資料夾已有大量歷史資料（見上） |
 | Q5 | 字幕 | ✅ 字幕在剪映；我們產生的剪映草稿會預先放好字幕（依 AutoSub 對齊），另附 SRT |
-| Q6 | P3 的 AI 供應商與付費 | ❓ P3 前決定 |
+| Q6 | AI 登入與付費方式 | ✅ **ADR-0009**：P1 桌面端背景託管官方 CLI（`claude`／`codex`／`gemini`）走官方 OAuth 吃訂閱流量；企業 API／Vertex AI 直連列 P3 選配 |
 | Q7 | AI 標示 | ✅ 系列台標含「AI示意」 |
 | Q8 | 乾淨母帶 | ✅ 拿不到 → 一律遮蔽燒入字幕 |
 | Q9／Q10 | 聲音 | ✅ **修正**：Short 用**新寫的口白＋TTS＋配樂**（調查結果），原片聲音為次要選項 |

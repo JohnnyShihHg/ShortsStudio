@@ -1,6 +1,6 @@
 # ADR-0001 核心與外殼分離：先外掛、後獨立 App
 
-- 狀態：已接受（2026-12-30）
+- 狀態：已接受（2026-12-30）；**外殼優先順序已被 [ADR-0009](0009-standalone-cli-oauth-slim-workflow.md) 修訂**（P1 直接以獨立桌面視窗為主外殼並託管官方 CLI OAuth，核心經 `ToolRegistry` 同時提供本機 HTTP API 與本機 MCP 伺服器，Antigravity 外掛相容性繼續保留）
 
 ## 背景
 

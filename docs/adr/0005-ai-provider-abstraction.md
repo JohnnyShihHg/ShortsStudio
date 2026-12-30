@@ -1,6 +1,6 @@
 # ADR-0005 AI 供應商抽象（P3）
 
-- 狀態：提案（P3 開始前定案，依 Q6）
+- 狀態：已被 [ADR-0009](0009-standalone-cli-oauth-slim-workflow.md) 部分取代（P1–P2 採背景託管官方 `claude`／`codex`／`gemini` CLI 執行期完成訂閱 OAuth 並連本機 MCP；企業計費 API Key／Vertex AI 直連 `ToolRegistry` 列為 P3 選配擴充）
 
 ## 背景
 

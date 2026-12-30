@@ -1,30 +1,37 @@
 # 03 資料模型
 
-所有產出物都有 JSON Schema（`schemas/<type>.v<N>.json`），存檔時驗證。**v1 已定稿**（P0-05，見 `schemas/*.v1.json`、`schemas/examples/*.v1.json`、`engine/shorts_studio/core/schemas.py`）。
+所有持久化產出物都有 JSON Schema（`schemas/<type>.v<N>.json`），存檔時驗證。
+- **目前狀態**：初版 Schema 已於 `P0-05` 建立（`schemas/*.v1.json`、`engine/shorts_studio/core/schemas.py`）。
+- **P1 前修訂豁免（ADR-0009）**：在 `P0-07`（剪映草稿實測）完成後，將由 **`P0-11` 一次性原地修訂 `*.v1.json`** 補齊下方標註之段落內部鏡頭、候選清單、副導紅筆提案與配樂裁切欄位（在 P1 首版安裝檔交付同事建案前豁免 `v1_to_v2` migration）。
 
 ## 1. 專案資料夾
+
+預設自動建立於本機 `%USERPROFILE%\Videos\ShortsStudio\<日期-片名>\`（不強迫非技術使用者挑選路徑，整包資料夾可自由搬移）：
 
 ```
 <project>/
 ├── project.json
 ├── artifacts/
 │   ├── script/v1.json          # 長片劇本（由 docx 解析）
-│   ├── narration/v3.json       # Short 口白
-│   ├── voiceover/v2.json       # 配音檔＋逐句對齊
-│   └── timeline/working.json   # 編輯中（Command Bus 管理），提交時另存 vN
+│   ├── narration/v3.json       # Short 口白（含副導紅筆提案與字幕顯示覆寫）
+│   ├── voiceover/v2.json       # 配音檔（單檔或多檔拼接）＋逐句對齊
+│   └── timeline/working.json   # 編輯中時間軸（Command Bus 管理），提交時另存 vN
 ├── index/
-│   ├── lines.json              # 長片原台詞（燒入字幕 OCR／SRT／語音辨識）
+│   ├── manifest.json           # media_index.v1：母帶指紋、台詞與切鏡就緒狀態、標註進度
+│   ├── lines.json              # 長片原台詞（既有 AutoSub SRT ＞ 底部差異觸發 OCR ＞ 語音辨識）
 │   ├── shots.sqlite            # 鏡頭索引
-│   └── sheets/                 # 縮圖拼貼
-├── audio/                      # 匯入的口白 MP3、配樂
-├── proxy/                      # 540p 代理檔
+│   └── sheets/                 # 縮圖拼貼（由本機代理檔產生）
+├── audio/                      # 匯入／拼接後的口白音檔、配樂
+├── proxy/                      # 540p 本機代理檔（單次順序讀取母帶產生）
 ├── inbox/  assets/             # 外部素材投放處／已匯入
-├── events.jsonl
-├── exports/                    # 剪映草稿副本、mp4、srt、qc 報告
+├── events.jsonl                # 操作事件紀錄（供復原與偏好學習）
+├── exports/                    # 剪映草稿副本、srt、備案 mp4、qc 報告
 └── .lock
 ```
 
-## 2. project.json
+- **相對路徑安全規範**：所有專案內儲存之相對路徑除禁止磁碟代號（`C:`）與開頭斜線外，**必須嚴格阻擋 `..` 目錄穿越（Path Traversal）**（`P0-11` 補強於 JSON Schema 與 `schemas.py`）。
+
+## 2. `project.json`
 
 ```json
 {
@@ -35,23 +42,23 @@
   "series": { "id": "ebc-ai-story", "version": 1 },
   "media": [
     { "asset_id": "m1", "root": "share_ai_story", "path": "YT影片-排播/外送員的高額小費-蔡林翰.mp4",
-      "kind": "master", "origin": "master", "fingerprint": "size+mtime+head-sha1",
+      "kind": "master", "origin": "master", "fingerprint": "size:635437056+head64k:a1b2...+tail64k:c3d4...",
       "duration_ms": 517100, "width": 1920, "height": 1080, "fps": 29.97 }
   ],
   "sources": { "script_docx": { "root": "share_ai_story", "path": "01 腳本/第5期/1215-外送鬼訂單AI/外送員的高額小費.docx" } },
   "stages": {
-    "narrate":    { "state": "done",   "artifact": "narration/v3" },
-    "voice":      { "state": "done",   "artifact": "voiceover/v2" },
-    "storyboard": { "state": "done",   "artifact": "timeline/v1" },
-    "arrange":    { "state": "active" },
-    "deliver":    { "state": "pending" }
+    "narrate": { "state": "done",   "artifact": "narration/v3" },
+    "voice":   { "state": "done",   "artifact": "voiceover/v2" },
+    "arrange": { "state": "active", "artifact": "timeline/v1" },
+    "deliver": { "state": "pending" }
   },
   "created_by": "editor01@pc-02", "app_version": "0.1.0"
 }
 ```
 
 - `root` 是媒體根目錄 ID，每台電腦在 `%APPDATA%\ShortsStudio\settings.json` 對應實際路徑（例如 `share_ai_story` ↔ `\\10.3.19.234\...\【東森AI說故事】`）；`project` 表示專案資料夾本身。
-- 長片與劇本**只讀取、不複製**（代理檔與索引放專案內）。
+- **`fingerprint` 與歸檔自動重定位**：採用 `size + head64k_sha1 + tail64k_sha1`（**不把易因 SMB 搬移而改變的 `mtime` 納入相等性判斷**）。當長片由 `YT影片-排播\` 歸檔移至 `YT影片-已上架\` 時，開啟專案可依檔名與指紋自動於根目錄下重定位。
+- 若同集同時存在 `-LOGO.mp4` 與無台標母帶，優先提示選用無台標母帶。
 
 ## 3. 長片劇本 `script`（由 docx 解析）
 
@@ -69,61 +76,70 @@
 }
 ```
 
-解析規則（寬鬆）：`【…】`幕標題、`場景：… 時間：…`、`[畫面：…]`、`[SFX：…]`、`角色 (語氣): 台詞`、`(OS): …`。解析不了的段落保留為 `type: "text"`。
+解析規則（寬鬆）：`【…】`幕標題、`場景：… 時間：…`、`[畫面：…]`、`[SFX：…]`、`角色 (語氣): 台詞`、`(OS): …`。解析不了的段落保留為 `type: "text"`。選取長片後若同資料夾無 docx，自動於 `01 腳本` 目錄依片名關鍵字搜尋候選劇本。
 
-## 4. 長片原台詞 `lines.json` 與鏡頭索引
+## 4. 媒體索引清單 `media_index`、長片原台詞 `lines.json` 與 `shots.sqlite`
 
-`lines.json`：長片中每句台詞（燒入字幕 OCR ＞ 既有 SRT ＞ 語音辨識；可交叉校對），附 `start_ms/end_ms`、`shot_ids`、對應的劇本 `item_id`（模糊比對）。用途：知道每顆鏡頭在演哪一段劇情。
-
-`shots.sqlite`：
+- **`index/manifest.json`（`media-index.v1`，`P0-11` 新增）**：記錄 `index_id`、對應 `asset_id` 與 `fingerprint`、`proxy_ready`、`lines_source`（`srt`｜`ocr`｜`asr`）、`shot_count`、`annotated_shot_count`。
+- **`lines.json` 來源優先序（修正對齊 ADR-0007／ADR-0009）**：
+  **`既有 AutoSub SRT／ASS ＞ 底部字幕條畫面差異觸發 OCR ＞ 語音辨識`**。
+  當排播資料夾已有 `.srt` 時直接採用（0 秒免跑全片 OCR，僅抽樣定位燒入字幕遮罩框 `y, h`），保護舊電腦 CPU 與記憶體。
+- **`shots.sqlite` 欄位**（分類法標籤內部一律存**英文穩定 ID**，與 `taxonomies/ai-story.yaml` 及 `preferences.v1` 一致）：
 
 | 欄位 | 說明 |
 |---|---|
-| `shot_id`、`asset_id`、`start_ms`、`end_ms` | 鏡頭範圍 |
-| `description` | 一句話描述（看圖模型）：「外送員騎車側面，夜晚，緊張」 |
-| `script_items` | 對應的劇本項目（透過台詞與畫面描述比對） |
-| `tags`（JSON） | 分類法標籤（[05](05-preference-learning.md)） |
-| `subjects`（JSON） | 主體框 `[{label, x, y, w, h}]`（比例座標） |
-| `crop_suggestion`（JSON） | 自動裁切建議（§7） |
+| `shot_id`、`asset_id`、`start_ms`、`end_ms` | 鏡頭範圍（對齊母帶影格邊界） |
+| `description` | 一句話描述（劇本對照初填；入圍候選鏡頭再由看圖模型精標） |
+| `script_items`（JSON） | 對應的劇本項目 `item_id[]`（透過台詞時間與畫面描述比對） |
+| `tags`（JSON） | 分類法標籤（英文穩定 ID，見 [05](05-preference-learning.md)） |
+| `subjects`（JSON） | 主體框 `[{label, x, y, w, h}]`（母帶 `0..1` 比例座標） |
+| `crop_suggestion`（JSON） | 單鏡自動裁切與建議版面（`layout` + `cx, cy, zoom`） |
 | `burned_sub`（JSON） | 燒入字幕區域 `{y, h}` |
-| `style` | `anime` ｜ `photoreal` ｜ `other`（依創作者不同） |
+| `style` | `anime` ｜ `photoreal` ｜ `other` |
 | `motion` | `static` ｜ `push` ｜ `pan` ｜ `action` |
-| `kind`、`origin` | `master_shot`／`external_video`／`still`；`master`／`external`／`ai_generated` |
+| `asset_kind`、`origin` | `master`／`external_video`／`still`；`master`／`external`／`ai_generated` |
 
-## 5. Short 口白 `narration`
+## 5. Short 口白 `narration`（含副導紅筆提案與字幕顯示覆寫）
 
 ```json
 {
   "schema": "narration.v1",
-  "based_on": { "script": "script/v1", "media_index": "idx_7f3a" },
+  "based_on": { "script": "script/v1" },
   "target_ms": 40000,
   "voice": "first_person",
   "beats": [
     { "beat_id": "b1", "role": "hook",
-      "lines": [ { "line_id": "n01", "text": "如果有一天" }, { "line_id": "n02", "text": "你發現" },
-                 { "line_id": "n03", "text": "你要服務的對象" }, { "line_id": "n04", "text": "不是人" } ],
+      "lines": [
+        { "line_id": "n01", "text": "如果有一天", "caption_text": null, "proposal": null },
+        { "line_id": "n02", "text": "你發現", "proposal": { "text": "你在深夜發現", "reason": "加強時間氛圍" } },
+        { "line_id": "n03", "text": "你要服務的對象" },
+        { "line_id": "n04", "text": "不是人" }
+      ],
       "picture_hint": "詭異的手、外送員驚恐特寫", "script_items": ["I0901"], "locked": false },
     { "beat_id": "b6", "role": "cliffhanger",
       "lines": [ { "line_id": "n25", "text": "芒草叢邊" }, { "line_id": "n26", "text": "站著一個人影..." } ],
       "picture_hint": "車燈照到芒草叢中的人影（長片沒有 → 需補鏡頭）", "hold_ms": 4000 }
   ],
   "estimated_ms": 36500,
-  "ai_reason": "用第一人稱回憶切入，鋪陳高額小費與越走越偏，停在看見人影，不揭露燒金紙與腳踏車"
+  "ai_reason": "用第一人稱回憶切入，鋪陳高額小費與越走越偏，停在看見人影，不揭露結局"
 }
 ```
 
-- **一行 = 一句字幕**（和同事、AutoSub 的習慣一致），建議 4–9 字。
-- `role`：`hook`、`setup`、`rising`、`twist`、`cliffhanger`。
-- `picture_hint`／`script_items`：給選鏡用的提示。
-- 匯出 `narration.txt`（一行一句）給 TTS 與 AutoSub。
+- **一行 = 一句短字幕**（建議 4–9 字，與同事及 AutoSub 習慣一致）。
+- **`proposal`（`P0-11` 補齊）**：儲存尚未決定的副導紅筆修改建議（原句劃線、紅字顯示 `proposal.text`，同事點「採用／不要」才寫入正式 `text` 或清除）。支援單句級與整段 beat 級紅筆提案。
+- **`caption_text`（`P0-11` 補齊，選填）**：配音完成後，若同事在步驟 ②／③ **僅修正字幕錯別字或標點（不重配音）**，寫入 `caption_text`（未填時預設等於 `text`），不升版觸發配音過期。
+- **雙格式複製／匯出**：
+  1. `narration.txt`（一行一句，供字幕對齊）；
+  2. **TTS 配音用自然斷句稿**（同一 beat 內自動串接標點，避免外部 TTS 逐行斷氣）。
 
-## 6. 配音 `voiceover`
+## 6. 配音 `voiceover`（支援單檔與多檔分句拼接）
 
 ```json
 {
   "schema": "voiceover.v1",
   "based_on": { "narration": "narration/v3" },
   "audio": { "root": "project", "path": "audio/narration_v3.mp3", "duration_ms": 37200, "source": "import" },
+  "segments_imported": [],
   "alignment": { "engine": "sherpa-onnx/paraformer-zh", "lines": [
     { "line_id": "n01", "start_ms": 162, "end_ms": 882, "score": 0.97 },
     { "line_id": "n02", "start_ms": 1694, "end_ms": 2114, "score": 0.95 } ] },
@@ -131,10 +147,10 @@
 }
 ```
 
-- 對齊：以口白文字對配音做強制對齊（沿用 AutoSub 引擎）；配音念錯或漏句列在 `mismatches`。
-- 句間停頓、整體長度由配音決定，時間軸跟著它走。
+- 支援拖入**單一整段 MP3/WAV**，或**多個分句音檔**（如《天空無僥倖》的分句 TTS 檔，系統依序無縫拼接為 `audio/narration_vN.wav/.mp3`，記錄於 `segments_imported` 並直接獲得精準句界）。
+- 強制對齊沿用 AutoSub 引擎；念錯或漏句列於 `mismatches`。
 
-## 7. 時間軸 `timeline`
+## 7. 時間軸 `timeline`（段落式剪接 ＋ 內部鏡頭 `shots[]` ＋ 候選與紅筆提案）
 
 ```json
 {
@@ -144,17 +160,37 @@
   "format": { "width": 1080, "height": 1920, "fps": 30 },
   "tracks": {
     "V1": [
-      { "clip_id": "v01", "beat_id": "b1", "covers": ["n01", "n02"],
-        "src": { "asset_id": "m1", "in_ms": 41400, "out_ms": 43800 },
+      { "clip_id": "v01", "beat_id": "b1", "covers": ["n01", "n02", "n03", "n04"],
+        "src": { "asset_id": "m1", "in_ms": 41400, "out_ms": 46800 },
+        "speed": 1.0,
         "layout": "fill",
-        "crop": { "mode": "keyframes", "keys": [ { "t": 0, "cx": 0.5, "cy": 0.5, "zoom": 1.0 },
-                                                 { "t": 2400, "cx": 0.55, "cy": 0.5, "zoom": 1.06 } ] },
+        "crop": {
+          "mode": "shots",
+          "shots": [
+            { "shot_id": "sh_031", "in_ms": 41400, "out_ms": 43800, "layout": "fill", "cx": 0.50, "cy": 0.50, "zoom": 1.0 },
+            { "shot_id": "sh_032", "in_ms": 43800, "out_ms": 46800, "layout": "fit_blur", "cx": 0.50, "cy": 0.50, "zoom": 1.0 }
+          ]
+        },
+        "candidates": [
+          { "asset_id": "m1", "in_ms": 120400, "out_ms": 125800, "score": 0.84, "reason": "外送員回頭特寫，壓迫感強", "tags": { "framing": "closeup", "emotion": "tense" } }
+        ],
+        "proposal": null,
         "fx": { "sub_blur": "auto" }, "locked": false, "by": "ai",
-        "reason": "n01-n02 鋪陳詭異感，用伸出的手特寫" }
+        "reason": "n01-n04 鋪陳詭異感，保留長片原切點並於雙人鏡自動切 fit_blur" }
     ],
-    "V2": [],
+    "V2": [
+      { "clip_id": "v_ext01", "at_ms": 33200,
+        "src": { "asset_id": "ext_png1", "in_ms": 0, "out_ms": 4000 },
+        "layout": "fill",
+        "crop": { "mode": "keyframes", "keys": [
+          { "t": 0, "cx": 0.5, "cy": 0.5, "zoom": 1.0 },
+          { "t": 4000, "cx": 0.5, "cy": 0.48, "zoom": 1.08 }
+        ] },
+        "fx": { "sub_blur": "off" }, "locked": true, "by": "user" }
+    ],
     "A1": [ { "clip_id": "a01", "src": { "kind": "voiceover", "ref": "voiceover/v2" }, "at_ms": 0 } ],
-    "A2": [ { "clip_id": "m01", "src": { "root": "project", "path": "audio/bgm_tension.mp3" }, "at_ms": 0, "gain_db": -14, "duck_under": "A1" } ],
+    "A2": [ { "clip_id": "m01", "src": { "root": "project", "path": "audio/bgm_tension.mp3", "in_ms": 0, "out_ms": 41200 },
+              "at_ms": 0, "gain_db": -14, "duck_under": "A1", "fade_out_ms": 1500 } ],
     "A3": [],
     "T":  [ { "from": "voiceover/v2", "style": "series" } ]
   },
@@ -162,15 +198,21 @@
 }
 ```
 
-- **V1 畫面軌**依序排列、不留空隙。**每段是長片的一個「段落」**（連續範圍，常包含長片本身的多顆鏡頭），用 `covers` 記錄對應哪些口白句（通常 2–5 句）；**段落交界吸附在句子起點**。依據：[notes/2026-12-30-editing-pattern.md](notes/2026-12-30-editing-pattern.md)（同事 40 秒約 6–10 段、可見鏡頭約 15 個）。
-- 段落內的裁切依**每顆內部鏡頭**各自設定（`crop.per_shot`，對應長片鏡頭切點），也可用關鍵影格。
-- **`layout`**：`fill`（9:16 填滿，＝剪映縮放約 3.16）、`fit_blur`（16:9 置中＋上下模糊背景，用於雙人或寬景）、`fit_black`。
-- **節奏**：依 `pacing`（預設 `standard`，比同事現行稍快）決定「可見鏡頭」的平均與上限長度；段落內長片原鏡頭超過上限時，在下一個口白句子起點切到下一段或另一顆鏡頭。
-- **`crop`**：`center`／`manual`／`keyframes`／`per_shot`（可做慢推、從 A 平移到 B、或依長片內部鏡頭各自設定），預設來自鏡頭索引的 `crop_suggestion`。
-- **`fx.sub_blur`**：母帶鏡頭預設 `auto`（依燒入字幕區域加模糊帶）；外部素材預設 `off`；`manual` 搭配 `blur_box {y, h}`。
-- **A1 口白**、**A2 配樂**、**A3 音效／原片聲音**（`src.asset_id` ＋ `in_ms/out_ms`，可與畫面錯開：音畫分離模式）。
-- **T 字幕**由配音對齊產生，樣式來自系列模板；同事也可在剪映改。
-- `link`／`unlink`：原片聲音模式下，畫面與聲音的連動群組（同 ADR-0007）。
+### `P0-11` 明確化之關鍵幾何與結構約束
+1. **段落與內部鏡頭（`crop.mode = "shots"`，取代原粗糙的 `per_shot`）**：
+   - `V1` 每段是長片的一個連續「段落」（涵蓋 2–5 句口白，段落交界吸附口白句子起點）。
+   - `shots[]` 使用**母帶絕對毫秒 `in_ms..out_ms`**，Pydantic 強制驗證 `shots[0].in_ms == src.in_ms`、`shots[-1].out_ms == src.out_ms` 且相鄰無縫不重疊；對段落執行 `trim`／`slip` 時 Command Bus 自動同步裁切 `shots[]`。
+   - 每個內部 `shot` 帶 `shot_id`（供偏好學習記錄）與選填 `layout` 覆寫（解決單一段落內單人鏡 `fill` 與雙人鏡 `fit_blur` 混排問題）。
+   - `keyframes` 模式的 `t` 明確定義為**片段內相對毫秒（`0 .. out_ms - in_ms`）**；`CropSpec` 依 `mode` 強制驗證必填子欄位。
+2. **`(cx, cy, zoom)` 座標幾何定義**：
+   - `(cx, cy)` 統一為**「9:16 裁切視窗中心點在母帶畫面上的正規化座標（`0.0` 左／上緣，`0.5` 正中，`1.0` 右／下緣）」**。
+   - 在 `16:9` 母帶 `layout: "fill"` 且 `zoom: 1.0`（即高度剛好填滿 `9:16`）時，視窗半寬占母帶寬度 $\frac{81}{512} \approx 0.1582$，引擎自動將有效中心夾限於 $[0.1582, 0.8418]$ 防止露出黑邊，並據此精確換算剪映 `clip.scale`、`clip.transform.x/y`、CSS 預覽偏移與 `ffmpeg crop`。
+3. **候選清單 `candidates[]` 與紅筆提案 `proposal`**：
+   - `candidates[]` 持久化儲存該段落的前 5 名備選範圍、理由與標籤快照，既供 UI 即點即換，亦作為偏好學習 `lift` 公式的未選中分母。
+   - `proposal` 儲存副導 AI 建議替換的新段落或版面（使用者點「採用／不要」才生效）。
+4. **靜態圖、`V2` 疊加與 `A2` 配樂長度**：
+   - `V2` 疊加軌上的片段**必填 `at_ms`**；靜態圖（`kind: "still"`）以 `in_ms: 0, out_ms: <顯示毫秒>` 表示時長。
+   - `A2` 配樂支援 `in_ms`、`out_ms` 與 `fade_in_ms`／`fade_out_ms`，匯出剪映草稿時自動裁切至短片結尾（含 `hold_ms`），避免草稿被 3 分鐘配樂拖長。
 
 ## 8. 系列模板 `series/<id>.yaml`
 
@@ -179,59 +221,52 @@ id: ebc-ai-story
 version: 1
 canvas: { width: 1080, height: 1920, fps: 30 }
 target_ms: 40000
-pacing:                            # 剪接節奏預設（使用者 2026-12-30：比同事現行稍快一點即可，不要超快）
-  default: standard
-  presets: { fast: { avg_shot_ms: 1800, max_shot_ms: 2800 }, standard: { avg_shot_ms: 2200, max_shot_ms: 3500 }, relaxed: { avg_shot_ms: 2800, max_shot_ms: 4500 } }   # relaxed ≈ 同事現行
+pacing:
+  default: standard                # 比同事現行稍快一點，不要超快
+  presets:
+    fast:     { avg_shot_ms: 1800, max_shot_ms: 2800 }
+    standard: { avg_shot_ms: 2200, max_shot_ms: 3500 }
+    relaxed:  { avg_shot_ms: 2800, max_shot_ms: 4500 } # ≈ 同事現行
 overlays:
-  logo: { file: assets/ebc_ai_logo.png, capcut: { scale: 2.0, x: -2200, y: 1400 } }   # 依 shorts-壓霸位置 截圖
+  logo: { file: assets/ebc_ai_logo.png, capcut: { scale: 2.0, x: -2200, y: 1400 } }
 source_masks:
-  burned_sub: { detect: auto, fallback: { y: 0.80, h: 0.12 }, treatment: blur }
-captions:                          # 依 Shorts-設定.txt
-  font: 思源黑體 Bold              # Noto Sans TC Bold
-  size_capcut: 15                  # 14–16
+  burned_sub:  { detect: auto, fallback: { y: 0.80, h: 0.12 }, treatment: blur }
+  burned_logo: { detect: off,  fallback: { x: 0.78, y: 0.02, w: 0.20, h: 0.10 }, treatment: none } # 選配
+captions:
+  font: 思源黑體 Bold
+  size_capcut: 15
   bold: true
-  style_preset: 1                  # 剪映「樣式：第一種」
+  style_preset: 1
   scale_range: [1.04, 1.35]
   position_capcut: { x: 0, y: -1260 }
-  bubble_style: { font: 思源中宋, size_capcut: 10, stroke: 9, align: vertical_center }  # 漫畫對話框（選用）
-end_card: { file: null, duration_ms: 0 }   # 〔待確認 Q15〕各集不一定有
+  bubble_style: { font: 思源中宋, size_capcut: 10, stroke: 9, align: vertical_center }
+end_card: { file: null, duration_ms: 0 }
 audio:
   narration_lufs: -16
   bgm_duck_db: -10
 ```
 
-## 9. 剪映草稿 `capcut_draft`（交付物）
+## 9. 剪映草稿 `capcut_draft`（主要交付物）
 
-- 以**範本草稿**（從同事真實草稿抽出的骨架，存於 `templates/capcut/<版本>/`）為底，產生新的草稿資料夾：`<剪映草稿目錄>/<專案名>-ShortsStudio-v<N>/`。
-- 對應關係（P0-07 驗證後定稿）：
+- 以從同事真實草稿抽出的**骨架範本**（`templates/capcut/<版本>/`，含 `draft_content.json` 與 `draft_meta_info.json`）為底，寫入 `<剪映草稿目錄>/<專案名>-ShortsStudio-v<N>/`。
+- **關鍵轉換規則**（經 `P0-07` 實測定案）：
+  1. **微秒整數與影格邊界對齊**：所有毫秒時間換算為微秒整數（`µs`），並嚴格對齊畫布 `fps` 影格整數倍，杜絕段落接縫 1 格黑屏。
+  2. **段落 `shots[]` 自動展開為相鄰無縫 `segment`**：當一段 `V1` 段落含有多顆不同位移或不同 `layout`（`fill` vs `fit_blur`）的內部鏡頭時，匯出器自動在母帶原切點展開為剪映主軌上緊密相接的多個 `segment`，每顆鏡頭獨立套用 `clip.scale`、`clip.transform` 與 `canvases` 模糊背景，避免關鍵影格線性插值造成跨鏡滑動。
+  3. **燒入字幕遮罩（`fx.sub_blur`）**：依 `P0-07` 解析同事實際草稿之調整圖層／遮罩模糊節點產生，外部補拍素材（`sub_blur: "off"`）區段自動跳過遮罩。
+  4. **獨立台標軌**：系列台標置於最上層獨立貼圖／視訊軌，方便同事在剪映一鍵開關連出「有台標版」與「無台標版」。
+- 寫入前偵測剪映版本；不支援時明確提示並提供 SRT＋備案 mp4。
 
-| 時間軸 | 剪映草稿 |
-|---|---|
-| V1 片段（`fill`） | 主視訊軌 segment：`source_timerange`、`target_timerange`、`clip.scale ≈ 3.16`、`clip.transform.x/y`（由 `cx/cy` 換算） |
-| `fit_blur` | 視訊 segment `scale 1.0` ＋ 畫布模糊背景（`canvases`） |
-| `crop.keyframes` | 位置／縮放關鍵影格 |
-| `fx.sub_blur` | 遮罩／模糊調整（比照同事草稿做法） |
-| V2 外部素材 | 疊加視訊軌 |
-| A1 口白、A2 配樂、A3 音效 | 音訊軌 |
-| T 字幕 | 文字軌（樣式依系列模板） |
-| 系列台標 | 疊加貼圖軌 |
+## 10. 操作與事件（Command Bus & `events.jsonl`）
 
-- 寫入前偵測剪映版本；不支援或已加密 → 只輸出 mp4＋SRT 並提示。
-- 草稿路徑與素材路徑都用**絕對路徑**（剪映要求），依該電腦的媒體根目錄對應換算。
-
-## 10. 操作與事件
-
-Command Bus 的操作（op）：`insert`、`remove`、`move`、`trim`、`slip`、`replace_src`、`set_layout`、`set_crop`、`set_fx`、`link`／`unlink`、`set_lock`、`pick_candidate`、`set_selection`（不升版本）、`batch`。口白另有：`edit_line`、`split_line`、`merge_lines`、`move_line`、`delete_line`、`insert_line`。
-
-`events.jsonl`：時間、使用者、來源（`ai`｜`user`｜`system`）、階段、op、前後摘要、相關鏡頭的標籤快照、**口白修改前後文字**（給口白風格學習）。
+- **時間軸操作（細粒度 op）**：`insert`、`remove`、`move`、`trim`、`slip`、`split_clip`、`replace_src`、`set_layout`、`set_crop`、`set_fx`、`set_pacing`、`pick_candidate`、`propose_clip`、`accept_proposal`、`reject_proposal`、`set_lock`、`link`／`unlink`、`set_selection`（不升版本）、`batch`。
+- **口白操作（整段快照防輸入法卡頓）**：前端中文輸入法 `compositionend` 後以整段快照 `save_narration(beats, base_version)` 或字幕微調 `update_caption_text(line_id, caption_text)` 寫入；AI 建議走 `propose_narration`（寫入 `proposal` 紅筆欄位）與 `resolve_narration_proposal`。
+- **`events.jsonl`**：只附加（append-only），記錄時間、使用者、來源（`ai`｜`user`｜`system`）、op、前後摘要、**候選選擇之選中與未選標籤快照**；口白在同事確認完成步驟 ① 時自動比對「AI 初擬稿 vs 定稿」寫入乾淨的句子修改範例對。
 
 ## 11. 外部素材與缺鏡需求單（ADR-0006）
 
-同事已有的做法：Flow／Veo 生成 9:16 片段（如 `Rider_moving_down_dark_lane_*.mp4`）、Gemini 生成 9:16 圖（如 `外送員視角_人影_近景_1080x1920.png`）。
-
-- 素材記錄 `origin: ai_generated` ＋ `provenance`（工具、提示詞、產生者、對應需求單）。
-- 需求單：`request_id`、`beat_id`、`need`、`duration_ms`、`aspect: "9:16"`、`style`（依前後鏡頭：`anime`／`photoreal`）、`suggested_prompt`（Flow 用英文提示詞＋Gemini 圖片提示詞）、`status`。
+- 素材記錄 `origin: ai_generated` ＋ `provenance`（工具、提示詞、產生者、對應 `request_id`）。
+- 需求單：`request_id`、`beat_id`、`need`、`duration_ms`、`aspect: "9:16"`、`style`（`anime`／`photoreal`）、`suggested_prompt`（Flow 英文影片提示詞＋Gemini 中文圖片提示詞）、`status`。
 
 ## 12. 版本與遷移
 
-每種產出物 schema 有整數版本；`core/migrations/<type>/v1_to_v2.py`；開啟專案自動遷移並備份；每個 migration 附舊檔樣本測試。
+每種持久化產出物 Schema 有整數版本；P1 首版正式交付後，任何欄位變動皆須提供 `core/migrations/<type>/v1_to_v2.py` 自動遷移與舊檔樣本測試。
