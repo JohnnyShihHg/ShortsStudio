@@ -1,47 +1,69 @@
 # Shorts Studio（短片剪輯工作台）
 
-把「母帶 ＋ 腳本」變成 45 秒（可調）短片的本機剪輯工具。
-同事決定主軸 → AI 拆分鏡 → 同事選圖排列（可用自然語言指揮 AI）→ 重新出片。
+把「**東森 AI 說故事**」長片（16:9 成品＋劇本）變成 **約 40 秒的 9:16 Short** 的本機工具。
+**AI 擬口白 → 同事修改 → 配音 → AI 依口白挑鏡頭、定裁切 → 同事調整（按鈕／對話／手拖）→ 產生剪映草稿**，同事打開剪映收尾上字。
 
-> 專案代號：`shorts-studio`　｜　建立日期：2026-12-30　｜　目前階段：**P0 基礎與技術驗證**
+> 專案代號：`shorts-studio`　｜　建立：2026-12-30　｜　目前階段：**P0 基礎與技術驗證**
+
+## 使用者
+
+| 角色 | 說明 |
+|---|---|
+| 剪輯同事（主要使用者） | **不懂技術**。主流程要能用按鈕完成，對話是加分 |
+| 工程（專案負責人） | 安裝、設定、維護；AutoSub 字幕工具作者 |
+| 開發 AI（Neon） | 依 `AGENTS.md` 與 `tasks/` 開發 |
 
 ## 一句話架構
 
-**核心引擎（Python，無 UI）＋ 可替換的「外殼」**：
-- **P1–P2 外掛模式**：核心以 MCP 伺服器形式掛進 Antigravity，對話用 Antigravity，時間軸 UI 是 MCP App（側欄）。
-- **P3 獨立模式**：Tauri 桌面 App，自帶聊天室與 AI 執行迴圈，**沿用同一個核心與同一套 UI 元件**。
-- 剪輯流程以設定檔（`workflows/*.yaml`）定義，流程改變時新增／調整「階段」即可，不用改核心。
+**核心引擎（Python，無 UI）＋ 可替換的外殼**：
+- **P1–P2 外掛模式**：MCP 伺服器掛進 Antigravity，側欄 MCP App，**按鈕為主**（按鈕背後送預設指令給 AI）。
+- **P3 獨立模式**：Tauri 桌面 App＋自帶聊天室，沿用同一核心與 UI；若 P1 試用顯示同事用 Antigravity 有困難，P3 提前。
+- 流程（`workflows/*.yaml`）、系列外觀（`series/*.yaml`：台標、字幕樣式、遮罩）都是設定檔。
+- 交付物：**剪映草稿**（主要）＋ mp4／SRT（備案）。語音引擎沿用 AutoSub（sherpa-onnx，CPU）。
 
 ## 文件導覽
 
 | 文件 | 內容 |
 |---|---|
-| [AGENTS.md](AGENTS.md) | **給開發 AI（Neon）的規則**，每次開工先讀 |
-| [docs/00-vision.md](docs/00-vision.md) | 目標、使用者、主流程、非目標 |
-| [docs/01-architecture.md](docs/01-architecture.md) | 分層架構、外掛 → 獨立 App 演進、目錄規劃、跨電腦設計 |
-| [docs/02-workflow-engine.md](docs/02-workflow-engine.md) | 可調整的流程引擎（階段、產出物、擴充方式） |
-| [docs/03-data-model.md](docs/03-data-model.md) | 專案、主軸、分鏡、時間軸等資料結構與版本遷移 |
-| [docs/04-mcp-tools.md](docs/04-mcp-tools.md) | MCP 工具與 UI 介面規格 |
-| [docs/05-preference-learning.md](docs/05-preference-learning.md) | 分鏡偏好學習 |
-| [docs/06-packaging.md](docs/06-packaging.md) | 安裝包、跨電腦部署、硬體差異 |
-| [docs/07-roadmap.md](docs/07-roadmap.md) | 各階段總覽與里程碑 |
-| [docs/adr/](docs/adr/) | 架構決策紀錄 |
-| [templates/outline/](templates/outline/README.md) | 同事寫主軸用的 TXT 範本（草案） |
-| [docs/notes/](docs/notes/) | 討論筆記 |
-| [tasks/](tasks/) | **各階段任務清單**（開發依這裡進行） |
+| [AGENTS.md](AGENTS.md) | **給 Neon 的開發規則**，每次開工先讀 |
+| [docs/notes/2026-12-30-share-survey.md](docs/notes/2026-12-30-share-survey.md) | **同事實際流程調查**（最重要的背景） |
+| [docs/00-vision.md](docs/00-vision.md) | 目標、主流程、非目標 |
+| [docs/01-architecture.md](docs/01-architecture.md) | 分層、外掛 → 獨立 App、目錄、跨電腦 |
+| [docs/02-workflow-engine.md](docs/02-workflow-engine.md) | 流程引擎與 `ai-story-short-v1` |
+| [docs/03-data-model.md](docs/03-data-model.md) | 資料結構 |
+| [docs/04-mcp-tools.md](docs/04-mcp-tools.md) | MCP 工具與 UI 介面 |
+| [docs/05-preference-learning.md](docs/05-preference-learning.md) | 偏好學習 |
+| [docs/06-packaging.md](docs/06-packaging.md) | 安裝包與部署 |
+| [docs/07-roadmap.md](docs/07-roadmap.md) | 階段與關卡 |
+| [docs/adr/](docs/adr/) | 決策紀錄（最新：ADR-0008） |
+| [tasks/](tasks/) | **各階段任務** |
 | [DEVLOG.md](DEVLOG.md) | 開發日誌 |
+
+## 外部資源（唯讀）
+
+| 資源 | 位置 |
+|---|---|
+| 同事工作資料夾（劇本、長片、Short 草稿、口白、素材） | `\\10.3.19.234\給12樓攝影中心\攝影暫存區\羅令媛`（**只讀，絕不寫入**） |
+| AutoSub（可攜版） | 同上 `\AutoSub_Portable` |
+| 剪映字幕樣式 | 同上 `\【東森AI說故事】\YT影片-排播\Shorts-設定.txt` |
+| 台標素材 | 同上 `\【壓框素材】`、`\【東森AI說故事】\shorts-壓霸位置-*.png` |
 
 ## 使用者決定紀錄
 
-| # | 問題 | 決定／狀態 | 影響任務 |
-|---|---|---|---|
-| Q1 | 輸出比例 | ✅ **9:16 直式**（人臉追蹤裁切提前到 P1-07b） | P1-07、P1-07b、P1-13 |
-| Q2 | 主軸格式 | ✅ **TXT**；目前沒有範本 → 我方提供草案 [templates/outline/](templates/outline/README.md)，待同事確認 | P1-08 |
-| Q3 | 選圖範圍 | ✅ 目前**只從母帶挑**；但要有**外部素材入口**（之後可能用 Google Flow 補影片段落），見 ADR-0006 | P1-18 |
-| Q4 | 真實測試樣本 | ⏳ 後續開發時提供；P0-04 延後，不阻擋 P1 | P0-04、P1-17 |
-| Q5 | 字幕／字卡是否在 P1 | ❓ 待決定 | P1-07、P2-08 |
-| Q6 | P3 的 AI 供應商與付費方式 | ❓ 待決定（P3 前） | P3-05 |
-| Q7 | AI 生成畫面的標示規範（公司規定？） | ❓ 待決定（P1-18 前） | P1-18 |
-
-> [!IMPORTANT]
-> 2026-12-30 確認素材是 **AI 劇情動畫**（東森 AI 說故事），不是真人談話節目。分析與 Q8–Q13 見 [docs/notes/2026-12-30-ai-story-footage.md](docs/notes/2026-12-30-ai-story-footage.md)。workflow、分類法、P1 任務待 Q8–Q13 回覆後修訂；**在此之前 Neon 先做 P0（不受影響）**。
+| # | 問題 | 決定／狀態 |
+|---|---|---|
+| Q1 | 輸出比例 | ✅ 9:16（母帶 16:9） |
+| Q3 | 選圖範圍 | ✅ 主要從長片挑；外部素材入口（Flow／Gemini 補鏡頭） |
+| Q4 | 測試樣本 | ✅ 共用資料夾已有大量歷史資料（見上） |
+| Q5 | 字幕 | ✅ 字幕在剪映；我們產生的剪映草稿會預先放好字幕（依 AutoSub 對齊），另附 SRT |
+| Q6 | P3 的 AI 供應商與付費 | ❓ P3 前決定 |
+| Q7 | AI 標示 | ✅ 系列台標含「AI示意」 |
+| Q8 | 乾淨母帶 | ✅ 拿不到 → 一律遮蔽燒入字幕 |
+| Q9／Q10 | 聲音 | ✅ **修正**：Short 用**新寫的口白＋TTS＋配樂**（調查結果），原片聲音為次要選項 |
+| Q11 | 上字工具 | ✅ 剪映 |
+| Q12 | 濃縮 | ✅ AI 先擬口白、同事修正；需可音畫錯開 |
+| Q13 | 關鍵時刻 | ✅ 不做 |
+| Q14 | AutoSub | ✅ 可攜版位置已知；❓ **原始碼 repo 位置**（要沿用引擎） |
+| Q15 | 系列素材 | ✅ 在【壓框素材】；結尾卡原始檔待確認 |
+| Q16 | 口白配音用什麼 TTS？（檔名有 `Casual_Guide`） | ❓ P1 先支援匯入 MP3 |
+| Q17 | 同事電腦的剪映版本（草稿顯示 CapCut 9.9.0）與草稿資料夾位置 | ❓ P0-07 需要 |

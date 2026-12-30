@@ -1,88 +1,107 @@
-# P0 基礎與技術驗證（約 1 週）
+# P0 基礎、技術驗證、歷史資料解析（約 1.5 週）
 
-目標：開發環境就緒、三個最大風險先驗證、資料格式定稿。技術驗證的程式碼放 `spikes/`，報告放 `docs/spikes/`，**不要直接長成正式程式**。
+目標：開發環境就緒、最大風險先驗證、從同事的歷史作品歸納出剪輯慣例與資料集。技術驗證程式放 `spikes/`、報告放 `docs/spikes/`，**不要直接長成正式程式**。
+
+> 共用資料夾 `\\10.3.19.234\給12樓攝影中心\攝影暫存區\羅令媛` **唯讀**。需要的小檔案複製到 `dataset/cache/`（不進 git），影片只引用路徑。存取網路路徑若被沙盒擋，請使用者核准後再執行。
 
 ### P0-01 開發環境與專案骨架
 - 狀態：todo
 - 依賴：—
 - 估時：1 天
 - 參考：AGENTS.md、docs/01-architecture.md §4
-- 目標：任何開發者 clone 後一個指令就能裝好、跑測試。
-- 產出：
-  - `engine/`（uv 專案、`shorts_studio` 套件、ruff／pyright／pytest 設定、空的子模組）
-  - `ui/`（pnpm＋Vite＋React＋TS 骨架）
-  - `scripts/setup-dev.ps1`（安裝 uv、下載開發用 ffmpeg 到 `vendor/`、`uv sync`、`pnpm install`）
-  - `scripts/check.ps1`（ruff、pyright、pytest、ui 型別檢查與測試）
-  - `.gitattributes`（統一換行）；更新 AGENTS.md「常用指令」（git 已於 2026-12-30 初始化）
+- 產出：`engine/`（uv、`shorts_studio` 套件、ruff／pyright／pytest）、`ui/`（pnpm＋Vite＋React＋TS）、`scripts/setup-dev.ps1`（安裝 uv、下載 ffmpeg 到 `vendor/`、`uv sync`、`pnpm install`）、`scripts/check.ps1`、`.gitattributes`；更新 AGENTS.md「常用指令」（git 已初始化）
 - 驗收：
-  - [ ] 在開發機執行 `scripts\setup-dev.ps1` 後 `scripts\check.ps1` 全綠
+  - [ ] `scripts\setup-dev.ps1` 後 `scripts\check.ps1` 全綠
   - [ ] `uv run shorts-studio-engine --version` 可執行
-  - [ ] 不依賴系統 PATH 上的 python／ffmpeg
-- 備註：開發機 `python` 指向 WindowsApps 殘留（無法執行），請用 uv 管理的 Python。
+  - [ ] 不依賴系統 PATH 的 python／ffmpeg（開發機 `python` 是壞的 WindowsApps 殘留）
 
 ### P0-02 技術驗證：MCP App 側欄播放本機影片
 - 狀態：todo
 - 依賴：P0-01
 - 估時：1.5 天
 - 參考：Antigravity skill `mcp-app-development`；docs/04 §5
-- 目標：確認 P1 的 UI 方案可行。
-- 產出：`spikes/mcp-app-video/`（最小 MCP 伺服器＋單一 HTML App）、`docs/spikes/P0-02-mcp-app-video.md`
+- 產出：`spikes/mcp-app-video/`、`docs/spikes/P0-02-mcp-app-video.md`
 - 驗收：
-  - [ ] App 能出現在 Antigravity 側欄（`aux_pane` 入口）
-  - [ ] `<video>` 能播放本機 http（`127.0.0.1:<port>`，經 `resourceDomains`）的代理檔並可跳轉（Range）；若被擋，驗證替代方案（blob 分段串流）並記錄效能
-  - [ ] 點按鈕 → `updateModelContext` 在下一則訊息出現提示標籤
-  - [ ] `callServerTool` 呼叫 app-only 工具成功寫檔
-  - [ ] AI 再呼叫同一工具時，側欄畫面更新
-  - [ ] 報告結論：可行／替代方案／不可行（不可行需提出 UI 改案）
+  - [ ] App 出現在 Antigravity 側欄（`aux_pane`）
+  - [ ] `<video>` 播放本機 http（`127.0.0.1:<port>`，經 `resourceDomains`）代理檔並可跳轉；被擋則驗證 blob 分段串流
+  - [ ] 按鈕 → `sendMessage` 送出指令；點選 → `updateModelContext` 出現提示標籤
+  - [ ] `callServerTool` 呼叫 app-only 工具成功寫檔；AI 再呼叫同工具時畫面更新
+  - [ ] 結論：可行／替代方案／不可行（不可行則提出 UI 改案，例如直接做 P3 外殼）
 
-### P0-03 技術驗證：引擎打包與 GPU 語音辨識
+### P0-03 技術驗證：引擎打包
 - 狀態：todo
 - 依賴：P0-01
-- 估時：2 天
-- 參考：docs/adr/0002、docs/06
-- 目標：決定打包方式，確認在乾淨電腦上可跑。
-- 產出：`spikes/packaging/`、`docs/spikes/P0-03-packaging.md`、更新 ADR-0002 為已接受
+- 估時：1 天
+- 參考：ADR-0002（已改用 sherpa-onnx，不需 CUDA）
+- 產出：`spikes/packaging/`、`docs/spikes/P0-03-packaging.md`、ADR-0002 改為已接受
 - 驗收：
-  - [ ] 方案 A 或 B 打包出的資料夾，在**沒有安裝 Python 的電腦（或乾淨的 Windows Sandbox）**上能執行 faster-whisper 轉錄 1 分鐘音檔
-  - [ ] 開發機 Quadro P2000 用 GPU int8 成功；強制 CPU 模式也成功；記錄兩者速度
-  - [ ] 記錄打包大小（含／不含 CUDA 函式庫）與首次啟動時間
-  - [ ] 決定 CUDA 函式庫隨附或首次下載
+  - [ ] 打包後在沒有 Python 的環境（Windows Sandbox）執行 sherpa-onnx 對 1 分鐘音檔辨識成功
+  - [ ] 記錄打包大小與啟動時間；決定可攜 Python 或 PyInstaller onedir（可參考 AutoSub 的打包）
 
-### P0-04 技術驗證：中文逐字稿品質與腳本對齊
-- 狀態：blocked
-- 依賴：P0-03
-- 估時：1.5 天
-- 參考：docs/03 §4
-- 目標：確認逐字稿與每字時間點夠準，能吸附切點與對齊腳本。
-- 產出：`spikes/asr-align/`、`docs/spikes/P0-04-asr-align.md`
+### P0-04 歷史資料集清單
+- 狀態：todo
+- 依賴：P0-01
+- 估時：1 天
+- 參考：docs/notes/2026-12-30-share-survey.md
+- 目標：把共用資料夾裡已完成的 Short 整理成可程式讀取的資料集。
+- 產出：`dataset/manifest.json`（每個案例：長片路徑、劇本 docx、Short 口白 txt、口白 MP3、AutoSub SRT、剪映草稿資料夾、成品 mp4、補鏡頭素材）、`scripts/build-dataset.ps1`（唯讀掃描）、`docs/spikes/P0-04-dataset.md`
 - 驗收：
-  - [ ] 用 1 集真實母帶，比較 large-v3／medium、有無以腳本當提示詞的字錯率（抽 5 分鐘人工校對）
-  - [ ] 腳本句子 → 逐字稿時間範圍的對齊成功率 ≥ 90%
-  - [ ] 每字時間點誤差抽查（目標 ≤ 150 ms）
-  - [ ] 評估分辨說話者效果（主持人 vs 來賓）
-- 備註：blocked：Q4 真實樣本後續提供。不阻擋 P1（P1 先用合成素材開發），樣本到位後補做，結果可能回頭調整 P1-05 參數。
+  - [ ] 至少涵蓋：外送鬼訂單、天空無僥倖、傷痕開成花、月桂樹神話、特平案、最黑暗的房間（缺的欄位標 null）
+  - [ ] 掃描不修改、不搬動共用資料夾任何檔案
+  - [ ] 標出亡靈書審判目前狀態（長片＋SRT 已有，Short 是否開始）
 
 ### P0-05 產出物 Schema v1 定稿
 - 狀態：todo
 - 依賴：P0-01
 - 估時：1 天
 - 參考：docs/03 全文
-- 目標：把 docs/03 草案變成正式 JSON Schema 與範例。
-- 產出：`schemas/{project,outline,storyboard,timeline,preferences,workflow,stage-manifest}.v1.json`、`tests/fixtures/examples/*.json`、驗證測試
+- 產出：`schemas/{project,script,narration,voiceover,timeline,preferences,workflow,stage-manifest,series}.v1.json`、範例、驗證測試、pydantic 模型
 - 驗收：
-  - [ ] 所有範例通過 schema 驗證；故意錯誤的範例會失敗
-  - [ ] Python 端可由 schema 產生或對應型別（pydantic 模型）
-  - [ ] docs/03 與 schema 一致
+  - [ ] 範例通過驗證、錯誤範例失敗；docs/03 與 schema 一致
 
 ### P0-06 測試素材
 - 狀態：todo
 - 依賴：P0-01
 - 估時：0.5 天
-- 目標：不用真實母帶也能跑自動測試。
-- 產出：`scripts/make-fixtures.ps1`，用 ffmpeg 產生合成影片（不同畫面區段、場景切換、靜音段、測試音）；`tests/fixtures/` 說明
+- 產出：`scripts/make-fixtures.ps1`：合成 16:9 影片（場景切換、下方假燒入字幕、右上假台標）、合成口白音檔（可用 TTS 或預錄）、對應的預期結果
 - 驗收：
-  - [ ] 產出 1 段 2 分鐘、含 6 個場景切換與 3 段靜音的合成影片與對應的預期結果 JSON
-  - [ ] 檔案不進 git，由腳本重建
+  - [ ] 自動測試不需要真實素材也能跑；檔案不進 git
+
+### P0-07 技術驗證：剪映草稿解析與產生
+- 狀態：todo
+- 依賴：P0-04
+- 估時：2.5 天
+- 參考：ADR-0008、docs/03 §9
+- 目標：確認我們能產生同事剪映可開啟的草稿，並從歷史草稿歸納剪輯慣例。
+- 產出：`spikes/capcut/`（讀取器＋最小產生器）、`templates/capcut/<版本>/`（從真實草稿抽出的骨架，去除個人資訊）、`docs/spikes/P0-07-capcut.md`
+- 驗收：
+  - [ ] 解析 ≥ 3 份歷史草稿：列出每段的來源時間、縮放、位移、版面（填滿／16:9 置中＋背景）、遮罩或模糊做法、字幕樣式、音訊軌、台標
+  - [ ] 歸納報告：常用縮放與位移、`fit` 版面使用時機、平均鏡頭長度、燒入字幕怎麼遮
+  - [ ] 產生一份新草稿（3 段長片片段＋1 段口白＋3 句字幕＋台標），**在同事電腦的剪映打開正常**（需使用者協助測試）
+  - [ ] 記錄剪映版本與是否有加密（Q17）；評估開源專案（如 pyJianYingDraft 類）可否參考
+- 備註：`crypto_key_store.dat` 存在於部分草稿資料夾，需確認是否影響。
+
+### P0-08 技術驗證：主體位置與自動裁切
+- 狀態：todo
+- 依賴：P0-04
+- 估時：1.5 天
+- 目標：在動畫風與寫實風畫面上，自動找出主體並決定 9:16 裁切。
+- 產出：`spikes/reframe/`、`docs/spikes/P0-08-reframe.md`
+- 驗收：
+  - [ ] 從 2 支長片（外送＝動畫風、亡靈書＝寫實風）各抽 30 顆鏡頭，比較：看圖模型標框、顯著性偵測、動畫臉偵測
+  - [ ] 以 P0-07 解析出的同事實際位移為對照，計算自動裁切與人工裁切的差距
+  - [ ] 建議預設方法與「何時改用 16:9 置中＋背景」的規則
+
+### P0-09 技術驗證：配音對齊與燒入字幕 OCR
+- 狀態：todo
+- 依賴：P0-03、P0-04
+- 估時：1.5 天
+- 參考：ADR-0008；AutoSub（`AutoSub_Portable`）
+- 產出：`spikes/align-ocr/`、`docs/spikes/P0-09-align-ocr.md`
+- 驗收：
+  - [ ] 用外送鬼訂單的口白 txt＋MP3 做強制對齊，與同事的 AutoSub SRT 比較，句子起訖誤差中位數 ≤ 100 ms
+  - [ ] 長片燒入字幕 OCR（RapidOCR 類 ONNX）：抽 5 分鐘，文字正確率與時間精度；自動偵測字幕區域
+  - [ ] 確認可否直接沿用 AutoSub 原始碼模組（〔待決定 Q14〕原始碼位置）
 
 ## 新增任務
 

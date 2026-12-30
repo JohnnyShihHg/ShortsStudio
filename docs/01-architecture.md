@@ -89,12 +89,15 @@ engine/                 Python 套件 shorts_studio（uv 專案）
   tests/
 ui/                     React + Vite；views/、bridge/（extapps、tauri）
 plugin/                 Antigravity 外掛範本：plugin.json、mcp_config.json.tmpl、skills/
-workflows/              流程設定（kwt-short-v1.yaml …）
-taxonomies/             分鏡分類法（kwt.yaml …）
+workflows/              流程設定（ai-story-short-v1.yaml …）
+taxonomies/             分鏡分類法（ai-story.yaml …）
 schemas/                產出物 JSON Schema（含版本）
 installer/              Inno Setup 腳本、建置腳本
 desktop/                （P3）Tauri App
 agent/                  （P3）自家 AI 執行迴圈（可能放 desktop 或 engine 內，P3 決定）
+series/                 系列模板（ebc-ai-story.yaml）
+templates/capcut/       剪映草稿範本（依版本）
+dataset/                歷史資料集清單（只存路徑與解析結果，不存影片）
 docs/  tasks/
 ```
 
@@ -104,13 +107,16 @@ docs/  tasks/
 |---|---|
 | 母帶在 NAS，每台電腦掛載代號不同 | 專案存「媒體根目錄 ID ＋ 相對路徑」；每台電腦在使用者設定裡對應根目錄（`\\nas\video` ↔ `Z:\`） |
 | 專案資料夾搬到別台 | 專案內只用相對路徑；索引、代理檔都在專案資料夾內 |
-| GPU 不同或沒有 GPU | `hw/` 偵測 → 選 ASR 裝置與精度、編碼器（nvenc/qsv/amf/x264） |
+| GPU 不同或沒有 GPU | 語音與 OCR 皆用 CPU 可跑的 ONNX 模型；`hw/` 只負責選編碼器（nvenc/qsv/amf/x264） |
+| 剪映草稿目錄每台不同 | 自動偵測 `%LOCALAPPDATA%\CapCut\User Data\Projects\com.lveditor.draft`（及剪映專業版路徑），可在設定覆寫 |
 | 模型檔大、公司網路可能擋下載 | 首次啟動下載，或安裝「離線模型包」 |
 | 個人偏好 vs 節目共用偏好 | 個人存 `%APPDATA%\ShortsStudio\`；節目層可匯出／匯入，P4 放共用資料夾同步 |
 | 程式、設定、資料分離 | 程式：`%LOCALAPPDATA%\Programs\ShortsStudio`；設定與個人資料：`%APPDATA%\ShortsStudio`；專案：使用者自選 |
 
 詳見 [06-packaging.md](06-packaging.md)。
 
-## 6. 與既有「關鍵時刻剪輯工具」的關係
+## 6. 與既有工具的關係
 
-既有 Rust 工具（遮罩、promo 加掛、章節時間標）**不併入**本專案；本專案在出片階段以「後製步驟外掛」方式呼叫它的 CLI（P4-05），避免兩邊耦合。
+- **AutoSub**（工程自製）：沿用其語音引擎（sherpa-onnx paraformer）與切句規則做配音對齊；若取得原始碼，抽出共用模組，否則以相同模型自行實作（ADR-0008）。也可作為後製步驟呼叫。
+- **剪映**：最終收尾工具；本工具產生草稿，不修改同事既有的草稿。
+- **共用資料夾**：只讀；長片與劇本直接引用，不複製。

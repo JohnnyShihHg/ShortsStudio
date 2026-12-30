@@ -1,77 +1,84 @@
 # 02 流程引擎（為「流程會改」而設計）
 
-剪輯流程一定會改：可能多一道主管審核、選圖改成 AI 先挑、加字幕校對、換成 60 秒版本、換節目。
-所以流程**不寫在程式裡**，而是：
+流程一定會改：可能多一道主管審核、改成同事先寫口白、直接串 TTS、換成 60 秒、換系列。
+所以流程**不寫在程式裡**：
 
-> **流程 ＝ 由「階段」組成的設定檔；階段之間只透過「產出物」交接。**
+> **流程 ＝ 由「階段」組成的設定檔；階段之間只透過「產出物」交接；節目外觀由「系列模板」決定。**
 
-## 1. 三個概念
+## 1. 四個概念
 
 | 概念 | 說明 | 例子 |
 |---|---|---|
-| **產出物（artifact）** | 有型別、有 JSON Schema、有版本的資料 | `script`、`outline`、`media_index`、`storyboard`、`timeline`、`render_output`、`qc_report` |
-| **階段（stage）** | 吃某些產出物、產出某些產出物的一個步驟；有負責人類型、UI 畫面、可用工具、關卡 | `outline`、`storyboard`、`select_arrange`、`render` |
-| **流程（workflow）** | 階段的組合與參數 | `workflows/kwt-short-v1.yaml` |
+| **產出物（artifact）** | 有型別、有 JSON Schema、有版本的資料 | `script`、`media_index`、`narration`、`voiceover`、`timeline`、`capcut_draft`、`render_output`、`captions`、`qc_report` |
+| **階段（stage）** | 吃某些產出物、產出某些產出物；有負責人類型、UI 畫面、可用工具、按鈕、關卡 | `ingest`、`narrate`、`voice`、`storyboard`、`arrange`、`deliver` |
+| **流程（workflow）** | 階段的組合與參數 | `workflows/ai-story-short-v1.yaml` |
+| **系列模板（series）** | 台標、字幕樣式、遮罩、結尾卡、預設長度 | `series/ebc-ai-story.yaml` |
 
-## 2. 主流程 v1 設定
+## 2. 主流程設定
 
 ```yaml
-# workflows/kwt-short-v1.yaml
-id: kwt-short-v1
-name: 關鍵時刻 45 秒短片 v1
+# workflows/ai-story-short-v1.yaml
+id: ai-story-short-v1
+name: AI 說故事 Short（口白驅動）v1
 schema: 1
+series: ebc-ai-story
 params:
-  target_ms: 45000
-  tolerance_ms: 500
-  aspect: "9:16"            # Q1 已決定：直式
-  taxonomy: kwt             # taxonomies/kwt.yaml
-  structure_skill: short-structure-45s
+  target_ms: 40000
+  tolerance_ms: 3000            # 口白配音長度不可精準控制，容許範圍較寬
+  taxonomy: ai-story
+  narration_skill: story-narration
 background:
-  - stage: ingest           # 母帶與外部素材一匯入就在背景跑（外部素材入口見 ADR-0006）
+  - stage: ingest               # 匯入長片即在背景跑
 stages:
-  - id: outline
-    stage: outline          # 對應 stages/outline/manifest.yaml
-    owner: human            # human | ai | human_with_ai | system
-    gate: approve           # 完成需人按「確認」
-  - id: storyboard
+  - id: narrate                 # ① 寫口白
+    stage: narrate
+    owner: human_with_ai        # AI 先擬，同事修改
+    gate: approve
+  - id: voice                   # ② 配音與對齊
+    stage: voice
+    owner: human                # 同事匯入 TTS MP3（之後可改 owner: system 直接串 TTS）
+    gate: none                  # 對齊完成自動往下
+  - id: storyboard              # ③ AI 依口白挑鏡頭、排時間軸
     stage: storyboard
     owner: ai
-    gate: review            # AI 完成後停下給人看，可退回
-    params: { candidates_per_card: 5 }
-  - id: select_arrange
-    stage: select_arrange
+    gate: none
+  - id: arrange                 # ④ 同事調整
+    stage: arrange
     owner: human_with_ai
     gate: approve
-  - id: render
-    stage: render
+  - id: deliver                 # ⑤ 交付
+    stage: deliver
     owner: system
-    params: { post_steps: [] }   # 之後可加 kwt-promo、kwt-mask
+    params:
+      outputs: [capcut_draft, srt]   # 備案：[video_9x16, srt]
+      post_steps: []
 ```
+
+次要流程（同一引擎，不同設定）：`workflows/ai-story-short-original-audio-v1.yaml`——不配新口白，直接重切原片台詞（`narrate` 改為「挑原片台詞」、無 `voice`）。P2 視需要實作。
 
 ## 3. 階段宣告（manifest）
 
 ```yaml
-# engine/shorts_studio/stages/storyboard/manifest.yaml
-id: storyboard
+# engine/shorts_studio/stages/narrate/manifest.yaml
+id: narrate
 version: 1
-inputs:  [outline, media_index]
-optional_inputs: [preferences]
-outputs: [storyboard]
-owner_kinds: [ai, human_with_ai, human]   # 這個階段允許的負責人類型
-view: storyboard_review                   # UI 畫面 id
-tools:                                    # 這個階段開放給 AI 的工具
-  - get_outline
-  - search_shots
-  - inspect_frames
-  - write_storyboard
-  - allocate_durations
-skills: [storyboard-breakdown]
-params_schema: { candidates_per_card: { type: integer, default: 5 } }
+inputs:  [media_index]
+optional_inputs: [script, preferences]
+outputs: [narration]
+owner_kinds: [human_with_ai, ai, human]
+view: narration_editor
+tools: [get_script, get_story_lines, search_shots, inspect_frames, propose_narration, update_narration, estimate_narration_duration]
+skills: [story-narration]
+buttons:                          # 按鈕優先 UI：按鈕 → 預設指令
+  - { id: draft,     label: "AI 擬口白",   prompt: "依 story-narration 規則，從劇本擬一版 Short 口白" }
+  - { id: new_hook,  label: "換個開頭",     prompt: "保留後段，重寫前 3 句開頭，要更有懸念" }
+  - { id: shorter,   label: "再短一點",     prompt: "刪減到估計長度落在目標內，保留結尾懸念" }
+  - { id: variants,  label: "給我三種版本", prompt: "給三種不同切入角度的口白版本，各附一句說明" }
 ```
 
-## 4. 狀態機與「過期」傳遞
+按鈕在外掛模式下透過 `sendMessage` 把 `prompt` 送給 AI；獨立模式直接交給自家 AI 迴圈。沒有 AI 也能手動編輯。
 
-每個階段狀態：`pending → active → (review) → done`，可 `reopen`。
+## 4. 狀態機與「過期」傳遞
 
 ```mermaid
 stateDiagram-v2
@@ -86,27 +93,27 @@ stateDiagram-v2
   stale --> active: 重新處理（保留已鎖定內容）
 ```
 
-- 上游重開並產生新版本 → 下游自動標 `stale`，**不自動覆蓋**；由人決定「重跑」或「保留」。
-- 重跑時，下游被人鎖定（`locked`）的內容要盡量保留，對不上的列成衝突清單讓人處理。
+- 例：時間軸排好後同事改了第 7 句口白並重新配音 → `voice`、`storyboard`、`arrange` 標過期；重跑時只重排受影響的句子，**已鎖定的鏡頭保留**。
 
 ## 5. 工具隨階段開放
 
-MCP 伺服器依「目前作用中的階段」組合可用工具（共通工具如 `sync`、`get_project` 永遠可用）。
-好處：AI 在選圖階段不會誤呼叫重寫分鏡的工具；新增階段時，工具跟著 manifest 一起註冊。
+MCP 伺服器依目前作用中的階段組合可用工具（`sync`、`get_project` 等共通工具永遠可用），避免 AI 在調整階段誤呼叫重寫口白的工具。
 
 ## 6. 常見流程變更怎麼做
 
-| 需求 | 做法 | 需寫程式？ |
+| 需求 | 做法 | 要寫程式？ |
 |---|---|---|
-| 改成 60 秒 | 改 `params.target_ms`，換 `structure_skill` | 否 |
-| 選圖改成 AI 先挑、人只審 | `select_arrange.owner: ai` → `gate: review` | 否（階段已支援 ai） |
-| 加主管審核 | 加一個 `stage: approval`（通用審核階段） | 否（P1 提供通用審核階段） |
-| 加字幕校對 | 新增 `stages/subtitle_review/` | 是，但只寫一個階段 |
-| 出片後加 promo | `render.params.post_steps: [kwt-promo]` | 只寫後製步驟外掛 |
-| 新的素材來源（Veo API、公司素材庫） | 新增一個匯入器（importer） | 只寫匯入器 |
-| 新節目 | 新 workflow ＋ 新 taxonomy ＋ 新 structure skill | 否 |
+| 改成 60 秒 | 改 `params.target_ms` 或系列模板 | 否 |
+| 同事自己寫口白，AI 只排片 | `narrate.owner: human` | 否 |
+| 初版時間軸也要人先看 | `storyboard.gate: review` | 否 |
+| 加主管審核 | 插入通用 `stage: approval` | 否 |
+| 換系列（台標、字幕樣式） | 新的 `series/*.yaml` | 否 |
+| 直接串 TTS 服務 | `voice.owner: system` ＋ TTS 轉接器 | 只寫轉接器 |
+| 不配口白、重切原片台詞 | 改用 original-audio 流程 | 寫一個「挑原片台詞」階段 |
+| 只要 mp4 不要剪映草稿 | `deliver.params.outputs: [video_9x16, srt]` | 否 |
+| 新素材來源（Veo API、素材庫） | 新增匯入器 | 只寫匯入器 |
 
 ## 7. 版本相容
 
-- workflow 與 manifest 都有 `version`；專案記錄建立時用的 workflow 版本。
-- 開啟舊專案時：若 workflow 有新版，提示「沿用舊流程」或「升級」（升級需 migration）。
+- workflow、manifest、系列模板都有 `version`；專案記錄建立時的版本。
+- 開啟舊專案時若有新版，提示「沿用」或「升級」（升級需 migration）。

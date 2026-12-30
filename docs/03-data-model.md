@@ -6,18 +6,21 @@
 
 ```
 <project>/
-├── project.json            # 專案中繼資料、workflow、階段狀態、各產出物目前版本
+├── project.json
 ├── artifacts/
-│   ├── script/v1.json
-│   ├── outline/v3.json     # 每次提交產生新版本（不可變），project.json 指向目前版本
-│   ├── storyboard/v2.json
-│   └── timeline/working.json  # 編輯中的時間軸（Command Bus 管理），提交時另存 vN
-├── index/                  # media_index：transcript.json、shots.sqlite、sheets/
-├── proxy/
-├── inbox/                  # 外部素材投放處（監看，匯入後移到 assets/）
-├── assets/                 # 已匯入的外部素材
-├── events.jsonl            # 只附加，不修改
-├── exports/
+│   ├── script/v1.json          # 長片劇本（由 docx 解析）
+│   ├── narration/v3.json       # Short 口白
+│   ├── voiceover/v2.json       # 配音檔＋逐句對齊
+│   └── timeline/working.json   # 編輯中（Command Bus 管理），提交時另存 vN
+├── index/
+│   ├── lines.json              # 長片原台詞（燒入字幕 OCR／SRT／語音辨識）
+│   ├── shots.sqlite            # 鏡頭索引
+│   └── sheets/                 # 縮圖拼貼
+├── audio/                      # 匯入的口白 MP3、配樂
+├── proxy/                      # 540p 代理檔
+├── inbox/  assets/             # 外部素材投放處／已匯入
+├── events.jsonl
+├── exports/                    # 剪映草稿副本、mp4、srt、qc 報告
 └── .lock
 ```
 
@@ -27,144 +30,203 @@
 {
   "schema": "project.v1",
   "id": "prj_20261230_ab12",
-  "title": "台積電赴美 45 秒",
-  "program": "kwt",
-  "workflow": { "id": "kwt-short-v1", "version": 1, "params_override": {} },
+  "title": "外送鬼訂單 Short EP1",
+  "workflow": { "id": "ai-story-short-v1", "version": 1, "params_override": {} },
+  "series": { "id": "ebc-ai-story", "version": 1 },
   "media": [
-    { "asset_id": "m1", "root": "nas_video", "path": "2026/1230/master.mxf",
-      "fingerprint": "size+mtime+head-sha1", "duration_ms": 3612000 }
+    { "asset_id": "m1", "root": "share_ai_story", "path": "YT影片-排播/外送員的高額小費-蔡林翰.mp4",
+      "kind": "master", "origin": "master", "fingerprint": "size+mtime+head-sha1",
+      "duration_ms": 517100, "width": 1920, "height": 1080, "fps": 29.97 }
   ],
+  "sources": { "script_docx": { "root": "share_ai_story", "path": "01 腳本/第5期/1215-外送鬼訂單AI/外送員的高額小費.docx" } },
   "stages": {
-    "outline":        { "state": "done",   "artifact": "outline/v3" },
-    "storyboard":     { "state": "review", "artifact": "storyboard/v2" },
-    "select_arrange": { "state": "pending" },
-    "render":         { "state": "pending" }
+    "narrate":    { "state": "done",   "artifact": "narration/v3" },
+    "voice":      { "state": "done",   "artifact": "voiceover/v2" },
+    "storyboard": { "state": "done",   "artifact": "timeline/v1" },
+    "arrange":    { "state": "active" },
+    "deliver":    { "state": "pending" }
   },
-  "created_by": "user@pc-01", "app_version": "0.1.0"
+  "created_by": "editor01@pc-02", "app_version": "0.1.0"
 }
 ```
 
-- `root` 是媒體根目錄 ID，每台電腦在 `%APPDATA%\ShortsStudio\settings.json` 裡對應實際路徑。
-- `fingerprint` 用來確認換電腦後找到的是同一個檔案。
+- `root` 是媒體根目錄 ID，每台電腦在 `%APPDATA%\ShortsStudio\settings.json` 對應實際路徑（例如 `share_ai_story` ↔ `\\10.3.19.234\...\【東森AI說故事】`）；`project` 表示專案資料夾本身。
+- 長片與劇本**只讀取、不複製**（代理檔與索引放專案內）。
 
-## 3. outline（同事拆腳本、定主軸）
+## 3. 長片劇本 `script`（由 docx 解析）
 
 ```json
 {
-  "schema": "outline.v1",
-  "thesis": "台積電赴美不是撤退，是用產能換關稅籌碼",
-  "segments": [
-    { "seg_id": "g1", "role_hint": "hook", "key_point": "美國廠成本比台灣高 50%",
-      "script_refs": [{ "line": 3 }, { "line": 4 }], "priority": 1, "target_ms": null }
-  ],
-  "notes": "結尾要回到台灣優勢"
+  "schema": "script.v1",
+  "acts": [
+    { "act_id": "A4", "title": "第四幕：指路人", "scenes": [
+      { "scene_id": "S4.2", "place": "產業道路空地", "time": "凌晨 00:50",
+        "items": [
+          { "item_id": "I0412", "type": "visual", "text": "火光照亮兩人慘白的臉，金紙灰燼在夜空中亂飛" },
+          { "item_id": "I0413", "type": "dialogue", "speaker": "小寬", "text": "蛤……？你剛剛……在路口有看到人？" },
+          { "item_id": "I0414", "type": "sfx", "text": "一陣陰冷強風吹過" },
+          { "item_id": "I0415", "type": "os", "text": "那裡的燈光很暗，我只能看見一團死黑的影子。" } ] } ] } ]
 }
 ```
 
-來源格式：TXT（Q2 已決定）。範本草案見 `templates/outline/`：`# 主軸：`、`== 段落 ==`、`重點：`、`畫面：`、其餘為台詞。`畫面：` 對應到段落的 `visual_hint`，供分鏡與缺鏡需求單使用。
+解析規則（寬鬆）：`【…】`幕標題、`場景：… 時間：…`、`[畫面：…]`、`[SFX：…]`、`角色 (語氣): 台詞`、`(OS): …`。解析不了的段落保留為 `type: "text"`。
 
-## 4. media_index（素材索引）
+## 4. 長片原台詞 `lines.json` 與鏡頭索引
 
-- `transcript.json`：`[{ "w": "台積電", "s": 251300, "e": 251820, "spk": "S2" }]`（每字時間點）＋句子分段＋靜音段。
-- `shots.sqlite`：
+`lines.json`：長片中每句台詞（燒入字幕 OCR ＞ 既有 SRT ＞ 語音辨識；可交叉校對），附 `start_ms/end_ms`、`shot_ids`、對應的劇本 `item_id`（模糊比對）。用途：知道每顆鏡頭在演哪一段劇情。
+
+`shots.sqlite`：
 
 | 欄位 | 說明 |
 |---|---|
 | `shot_id`、`asset_id`、`start_ms`、`end_ms` | 鏡頭範圍 |
-| `speaker`、`text` | 這段在講什麼（含全文搜尋） |
-| `tags`（JSON） | 分類法標籤，見 [05](05-preference-learning.md)；P1 先放程式算得出的（能量、長度），P2 加看圖標籤 |
-| `quality`（JSON） | 黑幀、晃動、切到字 |
-| `thumb`、`sheet` | 縮圖路徑 |
-| `kind` | `video_shot` ｜ `external_video` ｜ `still` ｜ `graphic` |
-| `origin` | `master` ｜ `external` ｜ `ai_generated` |
+| `description` | 一句話描述（看圖模型）：「外送員騎車側面，夜晚，緊張」 |
+| `script_items` | 對應的劇本項目（透過台詞與畫面描述比對） |
+| `tags`（JSON） | 分類法標籤（[05](05-preference-learning.md)） |
+| `subjects`（JSON） | 主體框 `[{label, x, y, w, h}]`（比例座標） |
+| `crop_suggestion`（JSON） | 自動裁切建議（§7） |
+| `burned_sub`（JSON） | 燒入字幕區域 `{y, h}` |
+| `style` | `anime` ｜ `photoreal` ｜ `other`（依創作者不同） |
+| `motion` | `static` ｜ `push` ｜ `pan` ｜ `action` |
+| `kind`、`origin` | `master_shot`／`external_video`／`still`；`master`／`external`／`ai_generated` |
 
-### 4.1 外部素材與缺鏡需求（ADR-0006）
-
-`project.json` 的 `media[]` 增加來源資訊：
-
-```json
-{ "asset_id": "x3", "root": "project", "path": "assets/flow_factory_aerial.mp4",
-  "kind": "external_video", "origin": "ai_generated",
-  "provenance": { "tool": "google-flow", "prompt": "Aerial shot of a semiconductor fab in Arizona, vertical 9:16",
-                   "by": "editor01", "at": "2027-01-05T10:20:00", "request_id": "rq_02" } }
-```
-
-缺鏡需求單（`artifacts/asset_requests.json`）：
-
-```json
-{ "request_id": "rq_02", "card_id": "k03", "status": "open",
-  "need": "美國廠空拍，晴天，緩慢推進", "duration_ms": 4000, "aspect": "9:16",
-  "suggested_prompt": "Slow aerial push-in over a modern semiconductor fab in the Arizona desert, sunny, vertical 9:16, no text" }
-```
-
-狀態：`open → fulfilled（已匯入並對應）→ used｜dropped`。匯入檔案時可指定需求單，素材自動成為該分鏡卡的候選。
-
-## 5. storyboard（AI 拆分鏡）
+## 5. Short 口白 `narration`
 
 ```json
 {
-  "schema": "storyboard.v1",
-  "based_on": { "outline": "outline/v3", "media_index": "idx_7f3a" },
-  "target_ms": 45000,
-  "cards": [
-    {
-      "card_id": "k01", "seg_id": "g1", "slot": "hook",
-      "audio": { "asset_id": "m1", "in_ms": 251300, "out_ms": 254100,
-                 "text": "美國廠成本比台灣高一半" },
-      "visual_need": "講者特寫、情緒強，或成本對比圖卡",
-      "duration_ms": 2800,
-      "candidates": [
-        { "ref": { "shot_id": "sh_0412" }, "score": 0.83,
-          "reasons": ["看鏡頭", "能量高", "偏好 p_hook_cu"] }
-      ],
-      "ai_reason": "最有衝突感的一句當開場",
-      "gap": null
-    }
-  ]
+  "schema": "narration.v1",
+  "based_on": { "script": "script/v1", "media_index": "idx_7f3a" },
+  "target_ms": 40000,
+  "voice": "first_person",
+  "beats": [
+    { "beat_id": "b1", "role": "hook",
+      "lines": [ { "line_id": "n01", "text": "如果有一天" }, { "line_id": "n02", "text": "你發現" },
+                 { "line_id": "n03", "text": "你要服務的對象" }, { "line_id": "n04", "text": "不是人" } ],
+      "picture_hint": "詭異的手、外送員驚恐特寫", "script_items": ["I0901"], "locked": false },
+    { "beat_id": "b6", "role": "cliffhanger",
+      "lines": [ { "line_id": "n25", "text": "芒草叢邊" }, { "line_id": "n26", "text": "站著一個人影..." } ],
+      "picture_hint": "車燈照到芒草叢中的人影（長片沒有 → 需補鏡頭）", "hold_ms": 4000 }
+  ],
+  "estimated_ms": 36500,
+  "ai_reason": "用第一人稱回憶切入，鋪陳高額小費與越走越偏，停在看見人影，不揭露燒金紙與腳踏車"
 }
 ```
 
-- **聲音（audio）與畫面（visual）分開**：分鏡先決定「講哪一句」，選圖階段再決定「畫面放什麼」。預設畫面就是講者本身。
-- `gap`：候選都不合格時，AI 填入缺鏡說明並可建立需求單（`request_id`）。
+- **一行 = 一句字幕**（和同事、AutoSub 的習慣一致），建議 4–9 字。
+- `role`：`hook`、`setup`、`rising`、`twist`、`cliffhanger`。
+- `picture_hint`／`script_items`：給選鏡用的提示。
+- 匯出 `narration.txt`（一行一句）給 TTS 與 AutoSub。
 
-## 6. timeline（選圖排列的編輯中狀態）
+## 6. 配音 `voiceover`
+
+```json
+{
+  "schema": "voiceover.v1",
+  "based_on": { "narration": "narration/v3" },
+  "audio": { "root": "project", "path": "audio/narration_v3.mp3", "duration_ms": 37200, "source": "import" },
+  "alignment": { "engine": "sherpa-onnx/paraformer-zh", "lines": [
+    { "line_id": "n01", "start_ms": 162, "end_ms": 882, "score": 0.97 },
+    { "line_id": "n02", "start_ms": 1694, "end_ms": 2114, "score": 0.95 } ] },
+  "mismatches": []
+}
+```
+
+- 對齊：以口白文字對配音做強制對齊（沿用 AutoSub 引擎）；配音念錯或漏句列在 `mismatches`。
+- 句間停頓、整體長度由配音決定，時間軸跟著它走。
+
+## 7. 時間軸 `timeline`
 
 ```json
 {
   "schema": "timeline.v1",
   "version": 42,
-  "based_on": { "storyboard": "storyboard/v2" },
-  "format": { "aspect": "9:16", "fps": 29.97, "width": 1080, "height": 1920 },
-  "_note": "V 軌每個片段的 crop：mode = center | manual(x,y,w,h) | face_track(speaker)；比例不符的外部素材 fit = cover | contain_blur",
+  "based_on": { "voiceover": "voiceover/v2" },
+  "format": { "width": 1080, "height": 1920, "fps": 30 },
   "tracks": {
-    "A":  [{ "clip_id": "a01", "card_id": "k01", "asset_id": "m1", "in_ms": 251300, "out_ms": 254100, "locked": false }],
-    "V1": [{ "clip_id": "v01", "card_id": "k01", "ref": { "shot_id": "sh_0412" }, "follow": "a01",
-             "crop": { "mode": "face_track" }, "locked": true, "by": "user" }],
+    "V1": [
+      { "clip_id": "v01", "beat_id": "b1", "covers": ["n01", "n02"],
+        "src": { "asset_id": "m1", "in_ms": 41400, "out_ms": 43800 },
+        "layout": "fill",
+        "crop": { "mode": "keyframes", "keys": [ { "t": 0, "cx": 0.5, "cy": 0.5, "zoom": 1.0 },
+                                                 { "t": 2400, "cx": 0.55, "cy": 0.5, "zoom": 1.06 } ] },
+        "fx": { "sub_blur": "auto" }, "locked": false, "by": "ai",
+        "reason": "n01-n02 鋪陳詭異感，用伸出的手特寫" }
+    ],
     "V2": [],
-    "T":  []
+    "A1": [ { "clip_id": "a01", "src": { "kind": "voiceover", "ref": "voiceover/v2" }, "at_ms": 0 } ],
+    "A2": [ { "clip_id": "m01", "src": { "root": "project", "path": "audio/bgm_tension.mp3" }, "at_ms": 0, "gain_db": -14, "duck_under": "A1" } ],
+    "A3": [],
+    "T":  [ { "from": "voiceover/v2", "style": "series" } ]
   },
   "ui": { "selected": ["v01"], "playhead_ms": 1200 }
 }
 ```
 
-- 軌道：`A` 聲音（講話段）、`V1` 主畫面、`V2` 疊加圖／B-roll、`T` 字幕字卡。
-- `follow`：畫面跟著某段聲音的長度（最常見情況），移動聲音時畫面一起動。
-- 時間軸的時間位置由各段長度依序推算，不另存起點（避免不一致）。
+- **V1 畫面軌**依序排列、不留空隙；每段用 `covers` 記錄對應哪些口白句，**切點預設吸附在句子邊界**。
+- **`layout`**：`fill`（9:16 填滿，＝剪映縮放約 3.16）、`fit_blur`（16:9 置中＋上下模糊背景，用於雙人或寬景）、`fit_black`。
+- **`crop`**：`center`／`manual`／`keyframes`（可做慢推、從 A 平移到 B），預設來自鏡頭索引的 `crop_suggestion`。
+- **`fx.sub_blur`**：母帶鏡頭預設 `auto`（依燒入字幕區域加模糊帶）；外部素材預設 `off`。
+- **A1 口白**、**A2 配樂**、**A3 音效／原片聲音**（`src.asset_id` ＋ `in_ms/out_ms`，可與畫面錯開：音畫分離模式）。
+- **T 字幕**由配音對齊產生，樣式來自系列模板；同事也可在剪映改。
+- `link`／`unlink`：原片聲音模式下，畫面與聲音的連動群組（同 ADR-0007）。
 
-## 7. 操作與事件
+## 8. 系列模板 `series/<id>.yaml`
 
-Command Bus 接受的操作（op）：
-
-```json
-{ "op": "move", "clip_id": "a05", "to_index": 3, "base_version": 41, "by": "user", "txn": "t_88" }
+```yaml
+id: ebc-ai-story
+version: 1
+canvas: { width: 1080, height: 1920, fps: 30 }
+target_ms: 40000
+overlays:
+  logo: { file: assets/ebc_ai_logo.png, capcut: { scale: 2.0, x: -2200, y: 1400 } }   # 依 shorts-壓霸位置 截圖
+source_masks:
+  burned_sub: { detect: auto, fallback: { y: 0.80, h: 0.12 }, treatment: blur }
+captions:                          # 依 Shorts-設定.txt
+  font: 思源黑體 Bold              # Noto Sans TC Bold
+  size_capcut: 15                  # 14–16
+  bold: true
+  style_preset: 1                  # 剪映「樣式：第一種」
+  scale_range: [1.04, 1.35]
+  position_capcut: { x: 0, y: -1260 }
+  bubble_style: { font: 思源中宋, size_capcut: 10, stroke: 9, align: vertical_center }  # 漫畫對話框（選用）
+end_card: { file: null, duration_ms: 0 }   # 〔待確認 Q15〕各集不一定有
+audio:
+  narration_lufs: -16
+  bgm_duck_db: -10
 ```
 
-`op` 種類（v1）：`insert`、`remove`、`move`、`trim`、`replace_ref`、`set_lock`、`set_crop`、`pick_candidate`、`set_selection`（不升版本）、`batch`（整包，可一次復原）。
+## 9. 剪映草稿 `capcut_draft`（交付物）
 
-`events.jsonl` 每筆：時間、使用者、來源（`ai`｜`user`｜`system`）、階段、op、修改前後摘要、**當下相關鏡頭的標籤快照**（給偏好學習）。
+- 以**範本草稿**（從同事真實草稿抽出的骨架，存於 `templates/capcut/<版本>/`）為底，產生新的草稿資料夾：`<剪映草稿目錄>/<專案名>-ShortsStudio-v<N>/`。
+- 對應關係（P0-07 驗證後定稿）：
 
-## 8. 版本與遷移
+| 時間軸 | 剪映草稿 |
+|---|---|
+| V1 片段（`fill`） | 主視訊軌 segment：`source_timerange`、`target_timerange`、`clip.scale ≈ 3.16`、`clip.transform.x/y`（由 `cx/cy` 換算） |
+| `fit_blur` | 視訊 segment `scale 1.0` ＋ 畫布模糊背景（`canvases`） |
+| `crop.keyframes` | 位置／縮放關鍵影格 |
+| `fx.sub_blur` | 遮罩／模糊調整（比照同事草稿做法） |
+| V2 外部素材 | 疊加視訊軌 |
+| A1 口白、A2 配樂、A3 音效 | 音訊軌 |
+| T 字幕 | 文字軌（樣式依系列模板） |
+| 系列台標 | 疊加貼圖軌 |
 
-- 每種產出物 schema 有整數版本；`core/migrations/<type>/v1_to_v2.py`。
-- 開啟專案時自動遷移到目前版本，遷移前備份成 `*.bak`。
-- 每個 migration 都要有「舊檔 → 新檔」的測試樣本（`tests/fixtures/migrations/`）。
+- 寫入前偵測剪映版本；不支援或已加密 → 只輸出 mp4＋SRT 並提示。
+- 草稿路徑與素材路徑都用**絕對路徑**（剪映要求），依該電腦的媒體根目錄對應換算。
+
+## 10. 操作與事件
+
+Command Bus 的操作（op）：`insert`、`remove`、`move`、`trim`、`slip`、`replace_src`、`set_layout`、`set_crop`、`set_fx`、`link`／`unlink`、`set_lock`、`pick_candidate`、`set_selection`（不升版本）、`batch`。口白另有：`edit_line`、`split_line`、`merge_lines`、`move_line`、`delete_line`、`insert_line`。
+
+`events.jsonl`：時間、使用者、來源（`ai`｜`user`｜`system`）、階段、op、前後摘要、相關鏡頭的標籤快照、**口白修改前後文字**（給口白風格學習）。
+
+## 11. 外部素材與缺鏡需求單（ADR-0006）
+
+同事已有的做法：Flow／Veo 生成 9:16 片段（如 `Rider_moving_down_dark_lane_*.mp4`）、Gemini 生成 9:16 圖（如 `外送員視角_人影_近景_1080x1920.png`）。
+
+- 素材記錄 `origin: ai_generated` ＋ `provenance`（工具、提示詞、產生者、對應需求單）。
+- 需求單：`request_id`、`beat_id`、`need`、`duration_ms`、`aspect: "9:16"`、`style`（依前後鏡頭：`anime`／`photoreal`）、`suggested_prompt`（Flow 用英文提示詞＋Gemini 圖片提示詞）、`status`。
+
+## 12. 版本與遷移
+
+每種產出物 schema 有整數版本；`core/migrations/<type>/v1_to_v2.py`；開啟專案自動遷移並備份；每個 migration 附舊檔樣本測試。

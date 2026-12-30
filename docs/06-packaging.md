@@ -12,7 +12,9 @@
 | ffmpeg / ffprobe | 建置腳本下載固定版本（GPL build，含 nvenc/qsv/amf） | `...\ShortsStudio\vendor\ffmpeg\` |
 | MCP App UI（單一 HTML） | `ui/` 建置產物 | 隨引擎 |
 | Antigravity 外掛 | `plugin/` 範本，安裝時把路徑填進 `mcp_config.json` | `%USERPROFILE%\.gemini\config\plugins\shorts-studio\` |
-| 語音模型（faster-whisper） | 首次啟動下載，或「離線模型包」安裝 | `%LOCALAPPDATA%\ShortsStudio\models\` |
+| 語音辨識／對齊模型（sherpa-onnx `paraformer-zh-int8`＋silero VAD，沿用 AutoSub） | 隨安裝檔附帶（約數十 MB） | `%LOCALAPPDATA%\ShortsStudio\models\` |
+| OCR 模型（RapidOCR／PaddleOCR ONNX，辨識燒入字幕） | 隨安裝檔附帶 | 同上 |
+| 剔映草稿範本 | `templates/capcut/<版本>/` | 隨引擎 |
 | （P3）Tauri 桌面 App | Tauri bundler（NSIS） | `%LOCALAPPDATA%\Programs\ShortsStudio\` |
 
 - 安裝在使用者層級（不需要系統管理員），避開公司電腦權限問題。
@@ -31,7 +33,8 @@ P1 與 P3 的專案格式、設定檔完全相同，升級不需轉檔。
 
 | 項目 | 偵測 | 選擇 |
 |---|---|---|
-| 語音辨識 | CUDA 可用、GPU 型號與 VRAM | GPU：Pascal（如 Quadro P2000）用 int8，較新卡可用 float16；無 GPU → CPU int8＋較小模型 |
+| 語音辨識 | 不需 GPU | sherpa-onnx CPU（和 AutoSub 相同） |
+| 看圖標註 | — | 外掛模式由宿主 AI 看縮圖；有 API Key 時可改用雲端模型 |
 | 編碼器 | `ffmpeg -encoders` ＋ 試編 1 秒 | nvenc → qsv → amf → x264 |
 | 解碼 | 同上 | 有硬體就用，失敗自動退回軟解 |
 
@@ -39,7 +42,7 @@ P1 與 P3 的專案格式、設定檔完全相同，升級不需轉檔。
 
 ## 5. `shorts-studio-engine doctor`
 
-檢查並輸出報告（也給 AI 讀）：版本、ffmpeg、GPU／編碼器、模型是否就緒、媒體根目錄是否可存取、外掛是否註冊、埠是否可用。安裝完自動執行一次。
+檢查並輸出報告（也給 AI 讀）：版本、ffmpeg、編碼器、模型、媒體根目錄（含共用資料夾）是否可存取、**剪映是否安裝、版本、草稿目錄**、外掛是否註冊、埠是否可用。安裝完自動執行一次。
 
 ## 6. 建置流程（P1-14 實作）
 
