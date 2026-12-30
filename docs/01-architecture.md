@@ -1,4 +1,4 @@
-# 01 架構
+﻿# 01 架構
 
 ## 1. 分層
 
@@ -10,13 +10,13 @@ flowchart TB
     D["獨立模式 P3：Tauri App ＋ 自帶聊天室 ＋ AI 執行迴圈"]
   end
   subgraph UI["UI 元件（React，共用）"]
-    V["各階段畫面：主軸編輯 / 分鏡審閱 / 選圖排列 / 出片"]
+    V["各階段畫面：口白 / 配音 / 調整 / 交付"]
     HB["HostBridge 介面：ext-apps 實作 ｜ Tauri 實作"]
   end
   subgraph Engine["核心引擎 engine/（Python，無 UI）"]
     MCP["mcp/：MCP 伺服器（stdio ＋ 本機 http）"]
     WF["workflow/：流程引擎、階段註冊"]
-    ST["stages/：outline / storyboard / select_arrange / render …"]
+    ST["stages/：narrate / voice / storyboard / arrange / deliver …"]
     CORE["core/：專案存取、Command Bus、事件紀錄、schema 與 migration"]
     MEDIA["media/：索引、逐字稿、鏡頭切分、代理檔、出片"]
     SRCH["search/：搜尋與排序（可插拔評分器）"]
