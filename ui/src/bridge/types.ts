@@ -48,6 +48,27 @@ export interface CliRuntimeStatus {
 
 export type CliRuntimeInfo = CliRuntimeStatus;
 
+export interface SetupPackageStatus {
+  id: string;
+  label: string;
+  required: boolean;
+  approx_mb: number;
+  status: "ready" | "missing" | "queued" | "downloading" | "extracting" | "error";
+  progress: number;
+  message: string;
+  error?: string | null;
+  target_path?: string;
+}
+
+export interface SetupStatus {
+  ready: boolean;
+  installing: boolean;
+  overall_progress: number;
+  missing_required: string[];
+  packages: SetupPackageStatus[];
+  last_error?: string | null;
+}
+
 export interface JobInfo {
   job_id: string;
   kind: string;
@@ -402,6 +423,7 @@ export interface StudioSnapshot {
   jobs?: JobInfo[];
   ai_status?: AiStatus;
   cli_runtimes?: Record<string, CliRuntimeStatus>;
+  setup_status?: SetupStatus;
   qc_report?: QcReport | null;
   pacing?: "fast" | "standard" | "relaxed";
   logo_enabled?: boolean;
@@ -422,6 +444,9 @@ export interface HostBridge {
     extra?: Record<string, string>
   ): Promise<{ paths: string[]; error?: string }>;
   fetchState?(): Promise<StudioSnapshot>;
+  fetchSetupStatus?(): Promise<SetupStatus | null>;
+  installSetupPackages?(packages?: string[]): Promise<{ started: boolean; installing: boolean; status?: SetupStatus }>;
+  onSetupProgress?(cb: (status: SetupStatus) => void): () => void;
   onStateChanged(cb: (snapshot: StudioSnapshot) => void): () => void;
   onAiStatusChanged(cb: (status: AiStatus) => void): () => void;
   onFocusRequested?(cb: (payload: { step?: StageTabId; focus_id?: string; play_range?: [number, number] }) => void): () => void;

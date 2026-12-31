@@ -9,6 +9,7 @@ from pathlib import Path
 from typing import Any, Literal
 
 from shorts_studio import __version__
+from shorts_studio.core.bootstrap import BootstrapManager
 from shorts_studio.core.commands import CommandBus
 from shorts_studio.core.project import ProjectContext, ProjectStore
 from shorts_studio.core.schemas import (
@@ -92,6 +93,18 @@ def _build_parser() -> argparse.ArgumentParser:
     )
     doctor_parser.add_argument("--json", action="store_true", dest="as_json")
     doctor_parser.add_argument("--data-dir", type=Path, default=None)
+
+    # setup
+    setup_parser = subparsers.add_parser(
+        "setup",
+        help="Inspect or install required runtime packages (FFmpeg, ONNX models, CJK fonts).",
+    )
+    setup_parser.add_argument(
+        "--check", action="store_true", help="Only check status without installing."
+    )
+    setup_parser.add_argument("--packages", nargs="*", default=None)
+    setup_parser.add_argument("--data-dir", type=Path, default=None)
+    setup_parser.add_argument("--json", action="store_true", dest="as_json")
 
     # serve
     serve_parser = subparsers.add_parser(
@@ -209,6 +222,39 @@ def _handle_doctor(args: argparse.Namespace) -> int:
         )
         print(f"CapCut draft dirs: {report['capcut'].get('draft_dirs', [])}")
     return 0
+
+
+def _handle_setup(args: argparse.Namespace) -> int:
+    def _on_progress(status: dict[str, Any]) -> None:
+        if not args.as_json:
+            pkgs = status.get("packages") or []
+            active = next((p for p in pkgs if p["status"] in ("downloading", "extracting")), None)
+            if active is not None:
+                print(
+                    f"[setup] {active['id']}: {active['message']} ({active['progress']}%)",
+                    flush=True,
+                )
+
+    mgr = BootstrapManager(on_update=_on_progress if not args.check else None)
+    if args.check:
+        report = mgr.inspect_status()
+    else:
+        report = mgr.install_packages(package_ids=args.packages)
+
+    if args.as_json:
+        _print_json(report)
+    else:
+        print(
+            f"Runtime setup ready={report['ready']} "
+            f"(overall={report['overall_progress']}%, missing={report['missing_required']})"
+        )
+        for pkg in report["packages"]:
+            err = f" - {pkg['error']}" if pkg.get("error") else ""
+            print(f"  - {pkg['id']}: {pkg['status']} ({pkg['message']}){err}")
+
+    if args.check:
+        return 0
+    return 0 if report["ready"] else 1
 
 
 def _handle_create(args: argparse.Namespace) -> int:
@@ -579,6 +625,9 @@ def main(argv: list[str] | None = None) -> int:
 
     if args.command == "doctor":
         return _handle_doctor(args)
+
+    if args.command == "setup":
+        return _handle_setup(args)
 
     if args.command == "serve":
         return serve_http(

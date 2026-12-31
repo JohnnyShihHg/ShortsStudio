@@ -353,6 +353,243 @@ namespace ShortsStudioDesktop
             return Path.Combine(baseDir, "ui");
         }
 
+        private static string FindSourceRepoRoot(string baseDir)
+        {
+            string[] candidates = new[]
+            {
+                baseDir,
+                Path.GetFullPath(Path.Combine(baseDir, "..")),
+                Path.GetFullPath(Path.Combine(baseDir, @"..\..")),
+            };
+            foreach (string dir in candidates)
+            {
+                if (File.Exists(Path.Combine(dir, @"engine\pyproject.toml")) &&
+                    File.Exists(Path.Combine(dir, @"scripts\setup-dev.ps1")))
+                {
+                    return dir;
+                }
+            }
+            return null;
+        }
+
+        private static bool NeedsSetupDev(string repoRoot)
+        {
+            return !File.Exists(Path.Combine(repoRoot, @"vendor\uv\uv.exe")) ||
+                   !Directory.Exists(Path.Combine(repoRoot, @"engine\.venv")) ||
+                   !File.Exists(Path.Combine(repoRoot, @"vendor\ffmpeg\ffmpeg.exe"));
+        }
+
+        private static bool NeedsUiBuild(string repoRoot)
+        {
+            return !File.Exists(Path.Combine(repoRoot, @"ui\dist\index.html"));
+        }
+
+        private static int RunProcessStreaming(string fileName, string arguments, string workingDir, Action<string> onLine)
+        {
+            var psi = new ProcessStartInfo
+            {
+                FileName = fileName,
+                Arguments = arguments,
+                WorkingDirectory = workingDir,
+                UseShellExecute = false,
+                CreateNoWindow = true,
+                RedirectStandardOutput = true,
+                RedirectStandardError = true,
+            };
+            using (var proc = Process.Start(psi))
+            {
+                if (proc == null)
+                {
+                    onLine("Failed to start process: " + fileName);
+                    return -1;
+                }
+                proc.OutputDataReceived += delegate(object s, DataReceivedEventArgs e)
+                {
+                    if (!string.IsNullOrEmpty(e.Data)) onLine(e.Data);
+                };
+                proc.ErrorDataReceived += delegate(object s, DataReceivedEventArgs e)
+                {
+                    if (!string.IsNullOrEmpty(e.Data)) onLine(e.Data);
+                };
+                proc.BeginOutputReadLine();
+                proc.BeginErrorReadLine();
+                proc.WaitForExit();
+                return proc.ExitCode;
+            }
+        }
+
+        private static bool RunDevBootstrap(string repoRoot, bool silent, out string errorMessage)
+        {
+            errorMessage = "";
+            bool runSetup = NeedsSetupDev(repoRoot);
+            bool runUiBuild = NeedsUiBuild(repoRoot);
+            if (!runSetup && !runUiBuild)
+            {
+                return true;
+            }
+
+            if (silent)
+            {
+                var sb = new StringBuilder();
+                Action<string> append = delegate(string line)
+                {
+                    lock (sb)
+                    {
+                        sb.AppendLine(line);
+                    }
+                };
+                if (runSetup)
+                {
+                    string setupScript = Path.Combine(repoRoot, @"scripts\setup-dev.ps1");
+                    int rc = RunProcessStreaming(
+                        "powershell.exe",
+                        "-NoProfile -ExecutionPolicy Bypass -File " + QuoteArg(setupScript),
+                        repoRoot,
+                        append
+                    );
+                    if (rc != 0)
+                    {
+                        errorMessage = "setup-dev.ps1 執行失敗（exit " + rc + "）\n" + sb.ToString();
+                        return false;
+                    }
+                }
+                if (NeedsUiBuild(repoRoot))
+                {
+                    string pnpmExe = Path.Combine(repoRoot, @"vendor\pnpm\pnpm.exe");
+                    string uiDir = Path.Combine(repoRoot, "ui");
+                    int rc = RunProcessStreaming(
+                        pnpmExe,
+                        "--dir " + QuoteArg(uiDir) + " run build",
+                        repoRoot,
+                        append
+                    );
+                    if (rc != 0)
+                    {
+                        errorMessage = "UI 建置失敗（exit " + rc + "）\n" + sb.ToString();
+                        return false;
+                    }
+                }
+                return true;
+            }
+
+            bool ok = false;
+            string capturedError = "";
+            var form = new Form();
+            form.Text = "Shorts Studio - 首次啟動環境安裝";
+            form.Width = 640;
+            form.Height = 360;
+            form.FormBorderStyle = FormBorderStyle.FixedDialog;
+            form.MaximizeBox = false;
+            form.MinimizeBox = false;
+            form.StartPosition = FormStartPosition.CenterScreen;
+            form.Padding = new Padding(16);
+
+            var statusLabel = new Label();
+            statusLabel.Text = "偵測到缺少開發執行環境，正在自動安裝必要套件…";
+            statusLabel.Dock = DockStyle.Top;
+            statusLabel.Height = 28;
+
+            var progress = new ProgressBar();
+            progress.Style = ProgressBarStyle.Marquee;
+            progress.Dock = DockStyle.Top;
+            progress.Height = 20;
+
+            var logBox = new TextBox();
+            logBox.Multiline = true;
+            logBox.ReadOnly = true;
+            logBox.ScrollBars = ScrollBars.Vertical;
+            logBox.Dock = DockStyle.Fill;
+
+            form.Controls.Add(logBox);
+            form.Controls.Add(progress);
+            form.Controls.Add(statusLabel);
+
+            Action<string> uiLog = delegate(string line)
+            {
+                if (form.IsDisposed) return;
+                try
+                {
+                    form.BeginInvoke((Action)delegate
+                    {
+                        if (!logBox.IsDisposed)
+                        {
+                            logBox.AppendText(line + Environment.NewLine);
+                        }
+                    });
+                }
+                catch
+                {
+                }
+            };
+
+            form.Shown += delegate
+            {
+                var worker = new Thread(delegate()
+                {
+                    try
+                    {
+                        if (runSetup)
+                        {
+                            uiLog("[launcher] 執行 scripts\\setup-dev.ps1 ...");
+                            string setupScript = Path.Combine(repoRoot, @"scripts\setup-dev.ps1");
+                            int rc = RunProcessStreaming(
+                                "powershell.exe",
+                                "-NoProfile -ExecutionPolicy Bypass -File " + QuoteArg(setupScript),
+                                repoRoot,
+                                uiLog
+                            );
+                            if (rc != 0)
+                            {
+                                capturedError = "自動安裝開發環境失敗（exit " + rc + "）";
+                                return;
+                            }
+                        }
+                        if (NeedsUiBuild(repoRoot))
+                        {
+                            uiLog("[launcher] 建置前端介面 (pnpm run build) ...");
+                            string pnpmExe = Path.Combine(repoRoot, @"vendor\pnpm\pnpm.exe");
+                            string uiDir = Path.Combine(repoRoot, "ui");
+                            int rc = RunProcessStreaming(
+                                pnpmExe,
+                                "--dir " + QuoteArg(uiDir) + " run build",
+                                repoRoot,
+                                uiLog
+                            );
+                            if (rc != 0)
+                            {
+                                capturedError = "自動建置前端介面失敗（exit " + rc + "）";
+                                return;
+                            }
+                        }
+                        ok = true;
+                    }
+                    catch (Exception ex)
+                    {
+                        capturedError = ex.Message;
+                    }
+                    finally
+                    {
+                        if (!form.IsDisposed)
+                        {
+                            try
+                            {
+                                form.BeginInvoke((Action)delegate { form.Close(); });
+                            }
+                            catch
+                            {
+                            }
+                        }
+                    }
+                });
+                worker.IsBackground = true;
+                worker.Start();
+            };
+
+            Application.Run(form);
+            errorMessage = capturedError;
+            return ok;
+        }
+
         private static void ShowFatalError(bool silent, string message)
         {
             if (!silent)
@@ -367,6 +604,7 @@ namespace ShortsStudioDesktop
             WebRequest.DefaultWebProxy = null;
 
             bool smokeNoBrowser = false;
+            bool skipAutoSetup = false;
             int autoCloseMs = 0;
             string explicitEngine = "";
             string enginePrefixArgs = "";
@@ -378,6 +616,7 @@ namespace ShortsStudioDesktop
             {
                 string a = args[i];
                 if (a == "--smoke-no-browser") smokeNoBrowser = true;
+                else if (a == "--skip-auto-setup") skipAutoSetup = true;
                 else if (a == "--auto-close-ms" && i + 1 < args.Length) autoCloseMs = int.Parse(args[++i]);
                 else if (a == "--engine" && i + 1 < args.Length) explicitEngine = args[++i];
                 else if (a == "--engine-args" && i + 1 < args.Length) enginePrefixArgs = args[++i];
@@ -387,9 +626,56 @@ namespace ShortsStudioDesktop
             }
 
             string baseDir = AppDomain.CurrentDomain.BaseDirectory.TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar);
-            string engineExe = !string.IsNullOrEmpty(explicitEngine)
-                ? explicitEngine
-                : Path.Combine(baseDir, @"engine\shorts-studio-engine.exe");
+            string portableEngineExe = Path.Combine(baseDir, @"engine\shorts-studio-engine.exe");
+            bool sourceRepoMode = false;
+            string workingDir = baseDir;
+            string engineExe = "";
+            string uiDir = "";
+            string dataDir = "";
+
+            if (!string.IsNullOrEmpty(explicitEngine))
+            {
+                engineExe = explicitEngine;
+            }
+            else if (File.Exists(portableEngineExe))
+            {
+                engineExe = portableEngineExe;
+            }
+            else
+            {
+                string repoRoot = FindSourceRepoRoot(baseDir);
+                if (!string.IsNullOrEmpty(repoRoot))
+                {
+                    sourceRepoMode = true;
+                    workingDir = repoRoot;
+                    if (!skipAutoSetup && (NeedsSetupDev(repoRoot) || NeedsUiBuild(repoRoot)))
+                    {
+                        string bootErr;
+                        if (!RunDevBootstrap(repoRoot, smokeNoBrowser, out bootErr))
+                        {
+                            ShowFatalError(smokeNoBrowser, bootErr);
+                            return 6;
+                        }
+                    }
+                    engineExe = Path.Combine(repoRoot, @"vendor\uv\uv.exe");
+                    if (string.IsNullOrEmpty(enginePrefixArgs))
+                    {
+                        enginePrefixArgs = "--directory " + QuoteArg(Path.Combine(repoRoot, "engine")) + " run --no-sync shorts-studio-engine";
+                    }
+                    if (string.IsNullOrEmpty(explicitUiDir))
+                    {
+                        explicitUiDir = Path.Combine(repoRoot, @"ui\dist");
+                    }
+                    if (string.IsNullOrEmpty(explicitDataDir))
+                    {
+                        explicitDataDir = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "ShortsStudio");
+                    }
+                }
+                else
+                {
+                    engineExe = portableEngineExe;
+                }
+            }
 
             if (!File.Exists(engineExe))
             {
@@ -400,8 +686,8 @@ namespace ShortsStudioDesktop
                 return 2;
             }
 
-            string uiDir = ResolveUiDir(baseDir, explicitUiDir);
-            string dataDir = !string.IsNullOrEmpty(explicitDataDir)
+            uiDir = ResolveUiDir(baseDir, explicitUiDir);
+            dataDir = !string.IsNullOrEmpty(explicitDataDir)
                 ? explicitDataDir
                 : Path.Combine(baseDir, "data");
             Directory.CreateDirectory(dataDir);
@@ -431,7 +717,7 @@ namespace ShortsStudioDesktop
                 {
                     FileName = engineExe,
                     Arguments = sidecarArgs.ToString(),
-                    WorkingDirectory = baseDir,
+                    WorkingDirectory = workingDir,
                     UseShellExecute = false,
                     CreateNoWindow = true,
                     RedirectStandardOutput = true,
@@ -439,7 +725,10 @@ namespace ShortsStudioDesktop
                     StandardOutputEncoding = Utf8NoBom,
                     StandardErrorEncoding = Utf8NoBom,
                 };
-                psi.EnvironmentVariables["SHORTS_STUDIO_PORTABLE"] = "1";
+                if (!sourceRepoMode)
+                {
+                    psi.EnvironmentVariables["SHORTS_STUDIO_PORTABLE"] = "1";
+                }
                 psi.EnvironmentVariables["SHORTS_STUDIO_DATA_DIR"] = dataDir;
 
                 sidecar = Process.Start(psi);

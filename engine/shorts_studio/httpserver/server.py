@@ -20,6 +20,7 @@ from typing import Any
 from urllib.parse import parse_qs, unquote, urlparse
 
 from shorts_studio import __version__
+from shorts_studio.core.bootstrap import BootstrapManager
 from shorts_studio.core.commands import CommandBus, PreconditionError
 from shorts_studio.core.jobs import JobInfo, JobManager
 from shorts_studio.core.project import ProjectContext, ProjectStore
@@ -84,6 +85,10 @@ class StudioRuntimeState:
         self.token: str = ""
 
         self.jobs = JobManager(on_update=self._on_job_update)
+        self.bootstrap = BootstrapManager(
+            app_root=self.app_root,
+            on_update=self._on_setup_update,
+        )
         registrars: list[Callable[[ToolRegistry], None]] = [
             lambda reg: register_stage_tools(reg, self)
         ]
@@ -175,6 +180,11 @@ class StudioRuntimeState:
     def _on_job_update(self, job: JobInfo) -> None:
         self.emit_event("job_progress", job.model_dump(mode="json"))
 
+    def _on_setup_update(self, payload: dict[str, Any]) -> None:
+        self.emit_event("setup_progress", payload)
+        if not payload.get("installing"):
+            self.emit_event("state_changed", self.snapshot())
+
     def _on_focus(self, focus_payload: dict[str, Any]) -> None:
         self.ui_focus = dict(focus_payload)
         self.emit_event("focus", self.ui_focus)
@@ -201,6 +211,7 @@ class StudioRuntimeState:
                 "jobs": [j.model_dump(mode="json") for j in self.jobs.list_jobs()],
                 "ai_status": dict(self.ai_status),
                 "cli_runtimes": cli_runtimes,
+                "setup_status": self.bootstrap.inspect_status(),
                 "pacing": pacing,
                 "active_step": active_step,
                 "asset_requests": [],
@@ -254,6 +265,7 @@ class StudioRuntimeState:
             "jobs": [j.model_dump(mode="json") for j in self.jobs.list_jobs()],
             "ai_status": dict(self.ai_status),
             "cli_runtimes": cli_runtimes,
+            "setup_status": self.bootstrap.inspect_status(),
             "pacing": pacing,
             "active_step": active_step,
             "asset_requests": [
@@ -374,6 +386,7 @@ class StudioRequestHandler(BaseHTTPRequestHandler):
 
         if parsed.path == "/api/health":
             mem = get_memory_info()
+            setup_status = self.srv.state.bootstrap.inspect_status()
             self._send_json(
                 HTTPStatus.OK,
                 {
@@ -384,8 +397,13 @@ class StudioRequestHandler(BaseHTTPRequestHandler):
                     "rss_mb": mem["rss_mb"],
                     "active_sse_clients": self.srv.state.active_sse_clients,
                     "cli_runtimes": probe_all_clis(),
+                    "setup_ready": bool(setup_status.get("ready")),
                 },
             )
+            return
+
+        if parsed.path == "/api/setup/status":
+            self._send_json(HTTPStatus.OK, self.srv.state.bootstrap.inspect_status())
             return
 
         if parsed.path == "/api/state":
@@ -439,6 +457,18 @@ class StudioRequestHandler(BaseHTTPRequestHandler):
 
         if parsed.path == "/api/ai/prompt":
             self._handle_ai_prompt(body)
+            return
+
+        if parsed.path == "/api/setup/install":
+            raw_pkgs = body.get("packages")
+            pkg_list: list[str] | None = None
+            if isinstance(raw_pkgs, list):
+                pkg_list = [str(p) for p in raw_pkgs if isinstance(p, str)]
+            result = self.srv.state.bootstrap.start_install(pkg_list)
+            status_code = (
+                HTTPStatus.ACCEPTED if result["started"] or result["installing"] else HTTPStatus.OK
+            )
+            self._send_json(status_code, result)
             return
 
         if parsed.path.startswith("/api/tools/"):

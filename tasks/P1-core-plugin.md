@@ -168,4 +168,45 @@
 
 ## 新增任務
 
+### P1-15 內建執行環境套件自動安裝與開啟應用自動補齊流程
+- 狀態：done
+- 依賴：P1-13
+- 產出：`engine/shorts_studio/core/bootstrap.py`、`engine/tests/test_bootstrap.py`、`engine/shorts_studio/cli.py`（`setup`）、`engine/shorts_studio/httpserver/server.py`（`/api/setup/*`、`setup_progress`）、`ui/src/components/SetupPanel.tsx`、`desktop/ShortsStudioLauncher.cs`、`Start-ShortsStudio.cmd`
+- 驗收：
+  - [x] `core/bootstrap.py` 支援檢查與安裝 `ffmpeg`、`silero_vad`、`paraformer_zh`、`cjk_fonts`（原子寫入、進度回報、冪等略過、tar 路徑穿越阻擋、本機快取失敗自動改走下載）
+  - [x] `shorts-studio-engine setup [--check] [--packages ...] [--json]` 與 Token 保護之 `GET /api/setup/status`、`POST /api/setup/install`、SSE `setup_progress` 就緒
+  - [x] 前端啟動後偵測缺套件自動開啟 `SetupPanel.tsx` 觸發安裝（可點「稍後處理」關閉不阻擋離線操作），頂部列顯示 `環境套件` 狀態與進度
+  - [x] 原始碼目錄雙擊 `Start-ShortsStudio.cmd` 或 `desktop\out\ShortsStudio.exe` 自動補齊開發環境並建置 UI（相容既有綠色版模式與 `--smoke-no-browser`）
+  - [x] `test_bootstrap.py`（11/11）全綠；字型存至 `vendor/fonts/`（避免 Vite 內嵌進 `ui/dist/index.html`）並加入 `.gitignore`
+
+### P1-16 AI CLI 一鍵安裝、官方瀏覽器 OAuth 登入授權介面與三家 MCP 接線
+- 狀態：todo
+- 依賴：P1-04、P1-05、P1-15
+- 參考：ADR-0009、docs/08-ux-design.md、AGENTS.md
+- 目標：補齊 `docs/08` 原先規劃之右上角「`登入副導 →`」互動體驗，讓使用者點擊 Claude／Codex／Gemini 即可自動偵測安裝與登入狀態，未安裝時一鍵在背景安裝官方 CLI，未登入時觸發官方瀏覽器 OAuth 授權流程（絕不擷取或冒用 Token），並補齊三家 CLI 的 MCP 工具掛載。
+- 產出：`engine/shorts_studio/runtime/cli_runner.py`、`engine/shorts_studio/httpserver/server.py`、`ui/src/components/TopBar.tsx`、`ui/src/components/AiAuthModal.tsx`（或整合至 `SetupPanel.tsx`）、`ui/src/bridge/{types,http}.ts`、`engine/tests/test_cli_auth.py`
+- 驗收：
+  - [ ] 後端 `cli_runner.py` 區分三種狀態：`未安裝（CLI_NOT_FOUND）`、`已安裝未登入（NOT_AUTHENTICATED）`、`已連線可用（OK）`，並提供一鍵安裝官方 CLI（`claude`／`codex`／`gemini`）與回報安裝進度
+  - [ ] 後端支援觸發官方 CLI 瀏覽器 OAuth 登入流程（遵守 ADR-0009／AGENTS.md：僅呼叫官方原裝 CLI，絕不擷取或冒用第三方 Token 直打 API），並可重新探測登入結果
+  - [ ] 補齊 `codex` 與 `gemini` 的暫存 `mcp.json` 工具掛載（目前僅 `claude` 有傳入 `--mcp-config`），確保三家皆可透過本機 MCP 呼叫 `ToolRegistry` 的 48 個工具
+  - [ ] `httpserver/server.py` 新增 Token 保護的 `/api/ai/*` 端點（狀態查詢、一鍵安裝、啟動官方登入、切換並持久化 `preferred_cli` 至 `settings.json`）與對應 SSE 進度推播
+  - [ ] `TopBar.tsx` 右上角狀態徽章改為可點擊按鈕（未連線顯示 `登入副導 →`），開啟海報風格授權視窗顯示三家 CLI 狀態、安裝／登入按鈕與切換預設供應商（**嚴格禁止在 `ui/src/` 出現 `backdrop-filter` 字串，含註解**）
+  - [ ] 採 TDD 撰寫測試覆蓋狀態探測、安裝／登入 mock 流程、MCP 參數組裝與 HTTP API 權限保護；`ruff`、`pyright`、`pytest`、`ui typecheck/build` 全綠
+  - [ ] 重新執行 `scripts/build-portable.ps1` 並通過 `tests/test_portable_bundle.py`
+
+### P1-17 「開新的一集」改為拖曳放入影片與劇本（Drag & Drop ＋ 原生選檔 ＋ 路徑備援）
+- 狀態：todo
+- 依賴：P1-05、P1-15
+- 參考：docs/08-ux-design.md、AGENTS.md
+- 目標：改善 [NewEpisodeModal.tsx](../ui/src/components/NewEpisodeModal.tsx) 目前只能手動輸入路徑的操作體驗，將「長片母帶」與「劇本 `.docx`」改為直覺的**拖曳放入區塊＋點擊瀏覽選檔**，同時保留折疊式手動輸入路徑備援。
+- 產出：`ui/src/components/NewEpisodeModal.tsx`、`ui/src/bridge/{types,http}.ts`、`ui/src/styles/poster.css`、`engine/shorts_studio/httpserver/server.py`、`engine/tests/test_new_episode_intake.py`
+- 驗收：
+  - [ ] **長片影片拖放區**：支援拖曳 `.mp4`／`.mov`／`.mxf` 檔案進入或點擊選檔（顯示檔名、大小、移除／更換按鈕）；保留 `-LOGO` 檔名偵測提示與折疊式「手動輸入路徑」備援
+  - [ ] **劇本 `.docx` 拖放區（選填）**：支援拖曳 `.docx` 進入或點擊選檔；留空時仍維持自動於母帶同資料夾與 `01 腳本` 搜尋比對，並保留折疊式手動輸入路徑備援
+  - [ ] 後端新增原生 Windows 選檔端點（如 `POST /api/system/pick-file`，Token 保護）：點擊瀏覽可取回真實本機或 UNC 絕對路徑，避免 1 GB+ 長片重複複製
+  - [ ] 後端新增建案前**串流分塊上傳端點**（如 `POST /api/inbox/upload`，Token 保護）：將瀏覽器拖入的大檔**逐塊寫入磁碟**（禁止整檔讀入記憶體，保護 8 GB 舊電腦），嚴格阻擋 `..` 目錄穿越與非法副檔名，回傳暫存檔路徑供 `create_project` 建立專案
+  - [ ] 視覺符合 `docs/08` 暖白紙／朱紅海報設計系統，**`ui/src/` 嚴格禁止出現 `backdrop-filter` 字串（含註解）**
+  - [ ] 採 TDD 撰寫測試覆蓋串流上傳、路徑穿越阻擋、副檔名驗證、選檔端點 Mock 與 `create_project` 整合；`ruff`、`pyright`、`pytest`、`ui typecheck/build` 全綠
+  - [ ] 重新執行 `scripts/build-portable.ps1` 並通過 `tests/test_portable_bundle.py`
+
 （開發中發現的工作加在這裡）

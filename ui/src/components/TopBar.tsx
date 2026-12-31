@@ -2,6 +2,7 @@ import type {
   AiStatus,
   CliRuntimeInfo,
   ProjectV1,
+  SetupStatus,
   StageTabId,
   StaleEntry,
   StalenessMap,
@@ -19,6 +20,8 @@ interface TopBarProps {
   staleness?: StalenessMap;
   aiStatus?: AiStatus;
   cliRuntimes?: CliRuntimeInfo[];
+  setupStatus?: SetupStatus | null;
+  onOpenSetup?: () => void;
   onUndo?: () => void;
   connected?: boolean;
 }
@@ -37,6 +40,8 @@ export function TopBar({
   staleness,
   aiStatus,
   cliRuntimes,
+  setupStatus,
+  onOpenSetup,
   onUndo,
   connected,
 }: TopBarProps) {
@@ -115,6 +120,19 @@ export function TopBar({
       )}
 
       <div className="topbar-right">
+        {onOpenSetup && (
+          <button
+            type="button"
+            className="btn-text setup-trigger"
+            onClick={onOpenSetup}
+            title="檢查或安裝執行環境套件"
+          >
+            {setupStatus?.installing ? `安裝套件中 ${setupStatus.overall_progress}%` : "環境套件"}
+            {setupStatus && !setupStatus.ready && !setupStatus.installing && (
+              <span className="stale-dot" title="尚有缺少的必要套件" />
+            )}
+          </button>
+        )}
         {project && onUndo && (
           <button type="button" className="btn-text" onClick={onUndo} title="復原上一步">
             復原

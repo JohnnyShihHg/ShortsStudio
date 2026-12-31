@@ -3,6 +3,7 @@ import type {
   ContextItem,
   HostBridge,
   HostCapabilities,
+  SetupStatus,
   StageTabId,
   StudioSnapshot,
   ToolResult,
@@ -34,6 +35,7 @@ export class HttpHostBridge implements HostBridge {
   private focusListeners = new Set<
     (payload: { step?: StageTabId; focus_id?: string; play_range?: [number, number] }) => void
   >();
+  private setupListeners = new Set<(status: SetupStatus) => void>();
   private eventSource: EventSource | null = null;
   private lastSnapshot: StudioSnapshot | null = null;
   private reconnectTimer: number | null = null;
@@ -256,6 +258,60 @@ export class HttpHostBridge implements HostBridge {
     }
   }
 
+  public async fetchSetupStatus(): Promise<SetupStatus | null> {
+    try {
+      const resp = await fetch(`${this.baseUrl}/api/setup/status`, {
+        method: "GET",
+        headers: this.authHeaders(),
+      });
+      if (!resp.ok) {
+        return null;
+      }
+      return (await resp.json()) as SetupStatus;
+    } catch {
+      return null;
+    }
+  }
+
+  public async installSetupPackages(
+    packages?: string[]
+  ): Promise<{ started: boolean; installing: boolean; status?: SetupStatus }> {
+    try {
+      const resp = await fetch(`${this.baseUrl}/api/setup/install`, {
+        method: "POST",
+        headers: this.authHeaders({ "Content-Type": "application/json" }),
+        body: JSON.stringify(packages ? { packages } : {}),
+      });
+      if (!resp.ok) {
+        return { started: false, installing: false };
+      }
+      const data = (await resp.json()) as {
+        started?: boolean;
+        installing?: boolean;
+        status?: SetupStatus;
+      };
+      if (data.status) {
+        this.emitSetupProgress(data.status);
+      }
+      return {
+        started: Boolean(data.started),
+        installing: Boolean(data.installing),
+        status: data.status,
+      };
+    } catch {
+      return { started: false, installing: false };
+    }
+  }
+
+  public onSetupProgress(cb: (status: SetupStatus) => void): () => void {
+    this.setupListeners.add(cb);
+    this.ensureSse();
+    return () => {
+      this.setupListeners.delete(cb);
+      this.teardownSseIfUnused();
+    };
+  }
+
   public onStateChanged(cb: (snapshot: StudioSnapshot) => void): () => void {
     this.stateListeners.add(cb);
     this.ensureSse();
@@ -303,6 +359,12 @@ export class HttpHostBridge implements HostBridge {
     }
   }
 
+  private emitSetupProgress(status: SetupStatus): void {
+    for (const cb of this.setupListeners) {
+      cb(status);
+    }
+  }
+
   private ensureSse(): void {
     if (typeof window === "undefined" || typeof EventSource === "undefined") {
       return;
@@ -342,6 +404,15 @@ export class HttpHostBridge implements HostBridge {
       void this.refreshAndNotify();
     });
 
+    es.addEventListener("setup_progress", (ev) => {
+      try {
+        const status = JSON.parse((ev as MessageEvent<string>).data) as SetupStatus;
+        this.emitSetupProgress(status);
+      } catch {
+        // ignore malformed setup payload
+      }
+    });
+
     es.addEventListener("focus", (ev) => {
       try {
         const payload = JSON.parse((ev as MessageEvent<string>).data) as {
@@ -362,7 +433,10 @@ export class HttpHostBridge implements HostBridge {
         this.eventSource.close();
         this.eventSource = null;
       }
-      if (this.reconnectTimer === null && (this.stateListeners.size > 0 || this.aiListeners.size > 0)) {
+      if (
+        this.reconnectTimer === null &&
+        (this.stateListeners.size > 0 || this.aiListeners.size > 0 || this.setupListeners.size > 0)
+      ) {
         this.reconnectTimer = window.setTimeout(() => {
           this.reconnectTimer = null;
           this.ensureSse();
@@ -372,7 +446,12 @@ export class HttpHostBridge implements HostBridge {
   }
 
   private teardownSseIfUnused(): void {
-    if (this.stateListeners.size === 0 && this.aiListeners.size === 0 && this.focusListeners.size === 0) {
+    if (
+      this.stateListeners.size === 0 &&
+      this.aiListeners.size === 0 &&
+      this.focusListeners.size === 0 &&
+      this.setupListeners.size === 0
+    ) {
       if (this.reconnectTimer !== null) {
         window.clearTimeout(this.reconnectTimer);
         this.reconnectTimer = null;

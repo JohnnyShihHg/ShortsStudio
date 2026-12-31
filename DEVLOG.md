@@ -2,6 +2,19 @@
 
 新紀錄加在最上方。格式：`## YYYY-MM-DD｜任務 ID｜摘要`，內容寫做了什麼、問題、後續注意。
 
+## 2026-12-31｜P1-15｜內建執行環境套件自動安裝流程與本機綠色免安裝包建置驗證
+
+- 做了什麼：
+  - 新增 `engine/shorts_studio/core/bootstrap.py` 與 TDD 測試 `engine/tests/test_bootstrap.py`（11/11 通過），統一檢查並安裝 4 項必要執行套件（`ffmpeg`、`silero_vad`、`paraformer_zh`、`cjk_fonts`），支援原子寫入、進度回報、冪等略過、tar 路徑穿越阻擋，以及本機 `D:\AutoSub\resources\` 快取唯讀複製失敗時自動改走下載。
+  - 更新 `engine/shorts_studio/cli.py`（新增 `setup [--check] [--packages ...] [--json]`）與 `engine/shorts_studio/httpserver/server.py`（新增 Token 保護的 `GET /api/setup/status`、`POST /api/setup/install`、SSE `setup_progress`，並於 `/api/health` 回傳 `setup_ready`、`/api/state` 回傳 `setup_status`）。
+  - 新增 `ui/src/components/SetupPanel.tsx` 並更新 `ui/src/bridge/{types,http}.ts`、`ui/src/components/TopBar.tsx`、`ui/src/App.tsx`、`ui/src/styles/poster.css`：啟動連線後若缺套件自動彈出面板並觸發安裝（亦可點「稍後處理」關閉不阻擋離線操作），頂部列顯示「環境套件」狀態與進度。
+  - 更新 `desktop/ShortsStudioLauncher.cs` 並新增 `Start-ShortsStudio.cmd`：原始碼目錄直接啟動時自動補齊 `vendor/uv`、`engine/.venv`、`vendor/ffmpeg` 與 `ui/dist/index.html`（完整保留綠色版模式與 `--smoke-no-browser` 相容）。
+  - 重新打包本地免安裝綠色版 `dist/ShortsStudio_Portable/`（`712.7 MB`），通過 `test_portable_bundle.py`（3/3，含 `%TEMP%` 精簡 `PATH` 隔離測試）、凍結版 `setup --check --json`（`ready: true`）與 `doctor --json`（`is_portable: true`、待機 RSS `61.27 MB`）、`ruff check` / `ruff format --check` / `pyright`（0 errors）/ `ui typecheck` 全綠。
+- 遇到的問題：
+  - `ui/vite.config.ts` 設了 `assetsInlineLimit: 100000000`，當字型放在 `ui/fonts/` 時會被 Vite base64 內嵌導致 `ui/dist/index.html` 膨脹到 55 MB；已調整 `BootstrapManager._fonts_target_dir()` 在原始碼開發目錄改放 `vendor/fonts/`（並補進 `.gitignore`），`ui/dist/index.html` 恢復為 `311.86 kB`，綠色版則仍放 `ui/fonts/` 由 HTTP `/fonts/` 供應。
+  - `test_challenger_edge_cases.py` 掃描整個 `ui/src/` 字串 `backdrop-filter`，已移除 `poster.css` 註解中的該關鍵字。
+- 後續注意：等使用者實測 `dist/ShortsStudio_Portable/ShortsStudio.exe` 後再決定後續任務（AI CLI 登入授權介面／`codex` 與 `gemini` MCP 掛載、P2 偏好學習或 P3 API 直連）。
+
 ## 2026-12-31｜P1-01～P1-14｜P1 核心引擎、桌面綠色可攜版與《三國暗影錄》實片端到端驗收完成
 
 - 做了什麼：採 TDD 與三軌並行分工完成 P1 全數 14 項核心里程碑（`P1-01`～`P1-14`），交付支援雙流程之核心引擎、獨立桌面視窗外殼、免安裝綠色可攜包 `dist/ShortsStudio_Portable/`，並以唯讀複製之《1114-三國暗影錄AI》真實素材跑通雙模式端到端出片驗收（報告 `docs/trials/P1-portable-verification.md`）：

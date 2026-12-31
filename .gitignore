@@ -19,6 +19,7 @@ installer/output/
 
 # Large binaries (downloaded by scripts, never committed)
 vendor/ffmpeg/
+vendor/fonts/
 vendor/models/
 vendor/python/
 vendor/uv/

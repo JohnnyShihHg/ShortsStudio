@@ -4,11 +4,13 @@ import type {
   AiStatus,
   CliRuntimeStatus,
   ProjectSummary,
+  SetupStatus,
   StageTabId,
   StudioSnapshot,
 } from "./bridge/types";
 import { DirectorBar } from "./components/DirectorBar";
 import { NewEpisodeModal } from "./components/NewEpisodeModal";
+import { SetupPanel } from "./components/SetupPanel";
 import { TopBar } from "./components/TopBar";
 import {
   ArrangeView,
@@ -63,6 +65,10 @@ export function App() {
   const [creatingProject, setCreatingProject] = useState(false);
   const [createError, setCreateError] = useState<string | null>(null);
   const [logoEnabled, setLogoEnabled] = useState(true);
+  const [setupStatus, setSetupStatus] = useState<SetupStatus | null>(null);
+  const [setupModalOpen, setSetupModalOpen] = useState(false);
+  const autoSetupTriggeredRef = useRef(false);
+  const wasInstallingSetupRef = useRef(false);
 
   function pushFeedback(msg: string) {
     setToast(msg);
@@ -116,6 +122,20 @@ export function App() {
       if (merged.logo_enabled !== undefined) {
         setLogoEnabled(merged.logo_enabled);
       }
+      if (merged.setup_status) {
+        setSetupStatus(merged.setup_status);
+        wasInstallingSetupRef.current = merged.setup_status.installing;
+        if (
+          merged.connected &&
+          !merged.setup_status.ready &&
+          !merged.setup_status.installing &&
+          !autoSetupTriggeredRef.current
+        ) {
+          autoSetupTriggeredRef.current = true;
+          setSetupModalOpen(true);
+          void bridge.installSetupPackages();
+        }
+      }
 
       if (merged.project) {
         prevProjectIdRef.current = merged.project.id;
@@ -143,6 +163,7 @@ export function App() {
       }));
       if (next.ai_status) setAiStatus(next.ai_status);
       if (next.logo_enabled !== undefined) setLogoEnabled(next.logo_enabled);
+      if (next.setup_status) setSetupStatus(next.setup_status);
 
       const nextStep = normalizeStageTab(next.active_step || next.ui_focus?.step);
       if (!next.project) {
@@ -182,11 +203,27 @@ export function App() {
       }
     });
 
+    const unsubSetup = bridge.onSetupProgress?.((nextSetup) => {
+      if (!mounted) return;
+      const wasInstalling = wasInstallingSetupRef.current;
+      wasInstallingSetupRef.current = nextSetup.installing;
+      setSetupStatus(nextSetup);
+      if (wasInstalling && !nextSetup.installing && nextSetup.ready) {
+        pushFeedback("環境套件已自動安裝完成");
+        window.setTimeout(() => {
+          if (mounted) {
+            setSetupModalOpen(false);
+          }
+        }, 1500);
+      }
+    });
+
     return () => {
       mounted = false;
       unsubState();
       unsubAi();
       unsubFocus?.();
+      unsubSetup?.();
     };
   }, [bridge]);
 
@@ -244,6 +281,21 @@ export function App() {
     }
   }
 
+  async function handleRecheckSetup() {
+    const fresh = await bridge.fetchSetupStatus();
+    if (fresh) {
+      setSetupStatus(fresh);
+    }
+  }
+
+  async function handleInstallSetup(packages?: string[]) {
+    const res = await bridge.installSetupPackages(packages);
+    if (res.status) {
+      wasInstallingSetupRef.current = res.status.installing;
+      setSetupStatus(res.status);
+    }
+  }
+
   const project = snapshot.project;
   const effectiveTab: StageTabId | "home" = !project ? "home" : activeTab;
   const cliRuntimeList = useMemo(
@@ -260,6 +312,8 @@ export function App() {
         staleness={snapshot.staleness}
         aiStatus={aiStatus}
         cliRuntimes={cliRuntimeList}
+        setupStatus={setupStatus}
+        onOpenSetup={() => setSetupModalOpen(true)}
         onUndo={project ? () => void handleUndo() : undefined}
         connected={snapshot.connected}
       />
@@ -368,6 +422,15 @@ export function App() {
         error={createError}
         onClose={() => setNewModalOpen(false)}
         onCreate={handleCreateProject}
+      />
+
+      <SetupPanel
+        open={setupModalOpen}
+        setupStatus={setupStatus}
+        cliRuntimes={cliRuntimeList}
+        onClose={() => setSetupModalOpen(false)}
+        onInstall={handleInstallSetup}
+        onRecheck={handleRecheckSetup}
       />
     </div>
   );
