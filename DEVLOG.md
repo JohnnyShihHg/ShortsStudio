@@ -2,6 +2,16 @@
 
 新紀錄加在最上方。格式：`## YYYY-MM-DD｜任務 ID｜摘要`，內容寫做了什麼、問題、後續注意。
 
+## 2026-12-31｜P1-01～P1-14｜P1 核心引擎、桌面綠色可攜版與《三國暗影錄》實片端到端驗收完成
+
+- 做了什麼：採 TDD 與三軌並行分工完成 P1 全數 14 項核心里程碑（`P1-01`～`P1-14`），交付支援雙流程之核心引擎、獨立桌面視窗外殼、免安裝綠色可攜包 `dist/ShortsStudio_Portable/`，並以唯讀複製之《1114-三國暗影錄AI》真實素材跑通雙模式端到端出片驗收（報告 `docs/trials/P1-portable-verification.md`）：
+  - **Track A（`core/`、`httpserver/`、`mcp/`、`runtime/`、`hw/`、`workflows/`、`series/`）**：完成 `core/project.py` 可攜 `data/` 優先與指紋重定位（嚴格阻擋 `..` 穿越與 `-LOGO` 排除）、`CommandBus`＋`events.jsonl`（支援 `base_version` 衝突、`locked` 保護、`batch` 一次 `undo`、字幕微調不升版與 `based_on` 過期協調）、`ToolRegistry` 固定全數註冊 **48 個工具**（Pydantic 驗證＋白話錯誤）、綁定 `127.0.0.1`＋Token 之 HTTP/SSE/`206 Partial Content` Range 串流伺服器、`mcp/server.py` stdio/HTTP 雙接頭同步、官方 CLI 託管 `runtime/cli_runner.py`（未安裝／未登入時優雅降級 `manual_deterministic`）以及 `hw/`＋`doctor --json`。
+  - **Track B（`media/`、`stages/`、`search/`、`prefs/`、`taxonomies/`、`plugin/skills/`）**：完成劇本 `.docx` 解析與長片台詞雙路徑索引（既有 SRT 短路 ＋ `sherpa-onnx` 分塊語音對齊退路）；支援**模式 A（`condense_original` 原片精華濃縮，含 ≤14 字短句切分，免 TTS 直通粗剪）**與**模式 B（`rewrite_narration` 重寫旁白，整合 `vendor/autosub`＋`sherpa-onnx` 單檔／多檔 MP3 強制對齊並即時卸載 ONNX 釋放記憶體）**；實作 540p 代理檔／切鏡／顯著性主體裁切、確定性 `< 1s` 段落自動排片 `build_timeline()`、**一鍵補鏡工作包**（`exports/missing_shots/` 真實 PNG 參考截圖 ＋ GPT/Gemini 生圖與 Google Flow `Veo 3.1-Lite` 提示詞）、**剪映免費版 6.0+ 零 VIP 雙軌草稿匯出器**（`enable_mask: false`＋片段級 `common_mask`＋`scale ≈ 2.0` 半放大模糊底＋雙代結構同步）及 `render_video`（ASS 底部新字幕 ＋ 右上 EBC 台標 ＋ `-16 LUFS` 響度正規化輸出 `1080×1920 30fps` mp4／SRT）。
+  - **Track C（`ui/`、`desktop/`）**：以 `.NET Framework 4 csc.exe` 建置獨立免安裝啟動器 `ShortsStudio.exe`（Win32 Job Object 回收＋Edge `--app` 視窗，維持 `engine/` 零 UI 套件 import）；完成電影海報風格 UI（暖白紙 `#F4EEE3`／朱紅 `#C8281E`、零 `backdrop-filter`、外掛 `Noto Sans TC`／`Noto Serif TC` 字型），含雙模式剪輯腳本（紅筆提案與拆 EP2 提示）、配音對齊、雙 `<video>`＋Web Audio 主時鐘＋低解析 `<canvas>` 模糊模擬粗剪預覽台（含補鏡面板與節奏切換）與交付頁。
+  - **綠色可攜版打包與真實案例端到端驗收（`P1-13` / `P1-14`）**：`scripts/build-portable.ps1` 產出免安裝綠色包 `dist/ShortsStudio_Portable/`（PyInstaller `--onedir` 排除 `torch`/`pytest` 等開發套件），經 `%TEMP%` 精簡 `PATH` 隔離測試全過、待機 RSS **~62 MB**（`<= 150 MB`）。`scripts/verify-real-case.ps1` 以綠色版執行檔對唯讀複製之 `1114-三國暗影錄AI` 跑通模式 A 與模式 B 雙路線：峰值 RSS **~449 MB**（`<= 700 MB`）、兩版剪映草稿 100% 通過免費版 6.0+ 零 VIP 與無縫檢查、`1080×1920 30fps` mp4 通過 `ffprobe` 與前後中抽幀檢驗、補鏡工作包成功產出參考 PNG 與 Flow 提示詞。
+- 遇到的問題：實片驗收與 Gate 2 修復中陸續修正了模式 A 短句切分長度（`<= 14` 字）、16:9 透明台標右上角裁切與字幕遮罩定位、以及無雲端 AI 時補鏡工作包與 UI 預覽細節，皆已重打包進最新 `dist/ShortsStudio_Portable/`。
+- 後續注意：進行後續 P2 進階功能（批次建案、AI 審片與精標深化）前，仍維持「絕不修改共用資料夾、不提交真實劇本／影片進 git、一切狀態修改必經 Command Bus＋`events.jsonl`」原則。
+
 ## 2026-12-31｜P0-07c/P0-02/P0-09/P0-08/P0-11｜Stage 1 技術收斂與 Schema v1 定稿完成
 
 - 做了什麼：採 TDD 完成 P0 全部 5 項剩餘技術收斂與 Schema v1 定稿任務，同步執行 `scripts\check.ps1` 全綠（67 passed, 1 skipped；唯一 skip 為 `dataset/cache/` 未快取真實大型 MP3 時優雅略過外部音訊比對）：
