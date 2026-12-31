@@ -1,0 +1,58 @@
+id: ai-story
+version: 1
+fields:
+  framing:
+    source: vlm
+    values:
+      extreme_closeup: 大特寫
+      closeup: 特寫
+      medium: 中景
+      wide: 全景
+      scenery: 空景
+      pov: 主觀視角
+  subject:
+    source: vlm
+    values:
+      single: 單人
+      two_person: 雙人
+      group: 群體
+      object: 物件
+      environment: 場景
+  emotion:
+    source: vlm
+    values:
+      horror: 恐怖
+      tense: 緊張
+      sad: 悲傷
+      warm: 溫馨
+      funny: 搞笑
+      calm: 平靜
+  character:
+    source: vlm_with_script
+    values: dynamic
+  motion:
+    source: video_analysis
+    values:
+      static: 靜止
+      push: 推鏡
+      pan: 搖鏡
+      action: 動作
+  layout_difficulty:
+    source: subject_boxes
+    values:
+      centered: 置中
+      off_center: 偏邊
+      two_split: 雙人分開
+      wide_scene: 寬景
+  style:
+    source: vlm
+    values:
+      anime: 動畫
+      photoreal: 寫實
+      other: 其他
+roles:
+  - hook
+  - setup
+  - rising
+  - twist
+  - cliffhanger

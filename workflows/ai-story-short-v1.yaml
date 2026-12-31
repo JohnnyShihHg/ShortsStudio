@@ -1,0 +1,38 @@
+id: ai-story-short-v1
+name: AI 說故事 Short（口白驅動）v1
+schema: 1
+series: ebc-ai-story
+params:
+  target_ms: 55000
+  max_ms: 180000
+  tolerance_ms: 10000
+  taxonomy: ai-story
+  narration_skill: story-narration
+  pacing: standard
+  outputs:
+    - capcut_draft
+    - video_9x16
+    - srt
+background:
+  - stage: ingest
+buttons:
+  narrate:
+    - id: draft
+      label: 擬初稿
+      prompt: 依 story-narration 規則，從劇本擬一版 Short 口白提案
+    - id: new_hook
+      label: 換個開頭
+      prompt: 保留後段，重寫前 3 句開頭紅筆提案，要更有懸念
+    - id: shorter
+      label: 再短一點
+      prompt: 刪減到估計長度落在目標內，保留結尾懸念，以紅筆提案呈現
+    - id: variants
+      label: 三種切入角
+      prompt: 給三種不同切入角度的口白版本，各附一句白話說明
+  arrange:
+    - id: refine
+      label: 副導巡一遍
+      prompt: 檢查目前時間軸有沒有畫面跟口白搭不上或主體被切到的段落，提出紅筆換鏡建議
+    - id: alt_shot
+      label: 讓它再找找
+      prompt: 針對目前選取的段落，再找 3 段更有張力的候選畫面

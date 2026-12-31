@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 import re
+import sys
 from pathlib import Path, PurePosixPath
 from typing import Annotated, Any, Literal
 
@@ -18,7 +19,22 @@ from pydantic import (
     model_validator,
 )
 
-SCHEMA_DIR = Path(__file__).resolve().parents[3] / "schemas"
+
+def _resolve_schema_dir() -> Path:
+    meipass = getattr(sys, "_MEIPASS", None)
+    if meipass:
+        cand = Path(meipass) / "schemas"
+        if cand.is_dir():
+            return cand
+    if getattr(sys, "frozen", False):
+        exe_parent = Path(sys.executable).resolve().parent
+        for cand in (exe_parent.parent / "schemas", exe_parent / "schemas"):
+            if cand.is_dir():
+                return cand
+    return Path(__file__).resolve().parents[3] / "schemas"
+
+
+SCHEMA_DIR = _resolve_schema_dir()
 
 SCHEMA_NAMES: tuple[str, ...] = (
     "project",
