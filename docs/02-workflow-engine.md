@@ -9,14 +9,16 @@
 ```mermaid
 flowchart LR
   BG["背景非阻塞索引 (ingest)：單次讀母帶產 540p 代理檔 + 鏡頭切點 + 既有 SRT / 底部差異 OCR"]
-  S1["① 口白 (narrate) → narration/vN"]
-  S2["② 配音 (voice) → voiceover/vN"]
+  S1["① 剪輯腳本 (narrate)：模式 A 原片濃縮 ｜ 模式 B 重寫旁白 (45-180s)"]
+  S2["② 配音對齊 (voice)：模式 B 匯入 MiniMax TTS 單/多檔 MP3（模式 A 自動跳過）"]
   AUTO["確定性初排 build_timeline (<1s 程式自動算)"]
-  S3["③ 剪接 (arrange) → timeline/working (提交存 vN)"]
-  S4["④ 交付 (deliver) → 剪映草稿 + SRT (+ 備案 mp4)"]
+  S3["③ 粗剪預覽與剪接 (arrange) → timeline/working (含一鍵補鏡截圖+Flow 提示詞包)"]
+  S4["④ 交付 (deliver) → 剪映免費版 6.0+ 草稿 + 9:16 mp4 + SRT"]
 
-  S1 --> S2 --> AUTO --> S3 --> S4
-  BG -. "劇本/既有 SRT 0 秒供口白；代理檔與切點供初排與預覽" .-> S1
+  S1 -- "模式 A：直接沿用原片聲音+配樂" --> AUTO
+  S1 -- "模式 B：需新配音" --> S2 --> AUTO
+  AUTO --> S3 --> S4
+  BG -. "劇本/既有 SRT 0 秒供腳本；代理檔與切點供初排與預覽" .-> S1
   BG -.-> AUTO
 ```
 
@@ -52,12 +54,13 @@ name: AI 說故事 Short（口白驅動）v1
 schema: 1
 series: ebc-ai-story
 params:
-  target_ms: 40000
-  tolerance_ms: 3000
+  target_ms: 55000                # 預設 45–60 秒精華區間
+  max_ms: 180000                  # YouTube Shorts 上限 180 秒（超過提示拆 EP1 / EP2）
+  tolerance_ms: 10000
   taxonomy: ai-story
   narration_skill: story-narration
   pacing: standard
-  outputs: [capcut_draft, srt]
+  outputs: [capcut_draft, video_9x16, srt]
 buttons:
   narrate:
     - { id: draft,    label: "擬初稿",     prompt: "依 story-narration 規則，從劇本擬一版 Short 口白提案" }

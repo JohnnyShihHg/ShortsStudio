@@ -99,18 +99,22 @@
 | `motion` | `static` ｜ `push` ｜ `pan` ｜ `action` |
 | `asset_kind`、`origin` | `master`／`external_video`／`still`；`master`／`external`／`ai_generated` |
 
-## 5. Short 口白 `narration`（含副導紅筆提案與字幕顯示覆寫）
+## 5. Short 剪輯腳本與口白 `narration`（支援雙模式、紅筆提案與字幕覆寫）
 
 ```json
 {
   "schema": "narration.v1",
+  "mode": "rewrite_narration",
+  "episode_part": 1,
   "based_on": { "script": "script/v1" },
-  "target_ms": 40000,
+  "target_ms": 55000,
+  "max_ms": 180000,
   "voice": "first_person",
   "beats": [
     { "beat_id": "b1", "role": "hook",
       "lines": [
-        { "line_id": "n01", "text": "如果有一天", "caption_text": null, "proposal": null },
+        { "line_id": "n01", "text": "如果有一天", "caption_text": null, "proposal": null,
+          "source_span": { "asset_id": "m1", "start_ms": 62100, "end_ms": 63500 } },
         { "line_id": "n02", "text": "你發現", "proposal": { "text": "你在深夜發現", "reason": "加強時間氛圍" } },
         { "line_id": "n03", "text": "你要服務的對象" },
         { "line_id": "n04", "text": "不是人" }
@@ -120,10 +124,16 @@
       "lines": [ { "line_id": "n25", "text": "芒草叢邊" }, { "line_id": "n26", "text": "站著一個人影..." } ],
       "picture_hint": "車燈照到芒草叢中的人影（長片沒有 → 需補鏡頭）", "hold_ms": 4000 }
   ],
-  "estimated_ms": 36500,
+  "estimated_ms": 52000,
+  "split_suggestion": null,
   "ai_reason": "用第一人稱回憶切入，鋪陳高額小費與越走越偏，停在看見人影，不揭露結局"
 }
 ```
+
+- **`mode`（ADR-0010 雙模式）**：
+  - `"condense_original"`（模式 A 原片精華濃縮）：每句附 `source_span` 對應長片原句時間區間，可直接免 TTS 產生包含原片口白＋原片配樂之時間軸（無须進入步驟 ② 匯入 MP3）。
+  - `"rewrite_narration"`（模式 B 重寫／混編旁白）：匯出適合 **MiniMax TTS** 的自然斷句稿，並於步驟 ② 對齊匯入之單檔／多檔 TTS MP3（亦允許混編時個別保留有 `source_span` 的原片句）。
+- **時長彈性與拆集**：`target_ms` 預設 `55000`（45–60s），硬上限 `max_ms: 180000`（180s）；超過 180s 時填入 `split_suggestion` 提示拆分為 `EP1 / EP2`。
 
 - **一行 = 一句短字幕**（建議 4–9 字，與同事及 AutoSub 習慣一致）。
 - **`proposal`（`P0-11` 補齊）**：儲存尚未決定的副導紅筆修改建議（原句劃線、紅字顯示 `proposal.text`，同事點「採用／不要」才寫入正式 `text` 或清除）。支援單句級與整段 beat 級紅筆提案。
@@ -252,8 +262,11 @@ audio:
 - **關鍵轉換規則**（經 `P0-07` 實測定案）：
   1. **微秒整數與影格邊界對齊**：所有毫秒時間換算為微秒整數（`µs`），並嚴格對齊畫布 `fps` 影格整數倍，杜絕段落接縫 1 格黑屏。
   2. **段落 `shots[]` 自動展開為相鄰無縫 `segment`**：當一段 `V1` 段落含有多顆不同位移或不同 `layout`（`fill` vs `fit_blur`）的內部鏡頭時，匯出器自動在母帶原切點展開為剪映主軌上緊密相接的多個 `segment`，每顆鏡頭獨立套用 `clip.scale`、`clip.transform` 與 `canvases` 模糊背景，避免關鍵影格線性插值造成跨鏡滑動。
-  3. **燒入字幕遮罩（`fx.sub_blur`）**：依 `P0-07` 解析同事實際草稿之調整圖層／遮罩模糊節點產生，外部補拍素材（`sub_blur: "off"`）區段自動跳過遮罩。
-  4. **獨立台標軌**：系列台標置於最上層獨立貼圖／視訊軌，方便同事在剪映一鍵開關連出「有台標版」與「無台標版」。
+  3. **燒入字幕遮罩（`fx.sub_blur`）——剪映免費版零 VIP 鐵則（ADR-0010）**：
+     剪映免費版禁止對模糊特效直接套特效遮罩（`video_effects.enable_mask` 必須為 `false`，否則觸發付費功能阻擋匯出！）。匯出器一律採用同事實測免費版做法：**在疊加視訊軌複製同段影片片段 → 套用基礎免費模糊特效（`enable_mask: false`）→ 對該疊加影片片段本身掛載 `common_mask` 影片蒙版遮罩**。外部補拍素材（`sub_blur: "off"`）區段不產生此疊加段。
+  4. **半放大補底版面（`layout: "fit_blur"`）——廢除 `scale = 1.0` 與 `canvas_blur`（ADR-0010）**：
+     寬景或雙人鏡頭**不使用 `scale = 1.0` 原比例小圖置中**，改以**底軌滿版放大（`scale ≥ 3.16`）套基礎免費模糊特效 ＋ 上層主畫面半放大置中（預設 `scale ≈ 2.0`，即 `fit_zoom ≈ 0.63`）**雙軌實作，確保在**剪映免費版舊版 6.0 與最新版 10.0** 皆零 VIP 鎖且畫面夠大清晰。
+  5. **雙版本相容（6.0 ＋ 9.x/10.0）與獨立台標軌**：同時寫入根目錄 `draft_content.json` + `draft_meta_info.json`（供舊版 6.0 讀取）與 `Timelines/<id>/draft_content.json`（供 9.x/10.0 讀取）；系列台標置於最上層獨立軌，一鍵開關即可輸出「有台標／無台標」兩版。
 - 寫入前偵測剪映版本；不支援時明確提示並提供 SRT＋備案 mp4。
 
 ## 10. 操作與事件（Command Bus & `events.jsonl`）
@@ -262,10 +275,12 @@ audio:
 - **口白操作（整段快照防輸入法卡頓）**：前端中文輸入法 `compositionend` 後以整段快照 `save_narration(beats, base_version)` 或字幕微調 `update_caption_text(line_id, caption_text)` 寫入；AI 建議走 `propose_narration`（寫入 `proposal` 紅筆欄位）與 `resolve_narration_proposal`。
 - **`events.jsonl`**：只附加（append-only），記錄時間、使用者、來源（`ai`｜`user`｜`system`）、op、前後摘要、**候選選擇之選中與未選標籤快照**；口白在同事確認完成步驟 ① 時自動比對「AI 初擬稿 vs 定稿」寫入乾淨的句子修改範例對。
 
-## 11. 外部素材與缺鏡需求單（ADR-0006）
+## 11. 外部素材與「一鍵補鏡工作包」（ADR-0006 ＋ ADR-0010）
 
 - 素材記錄 `origin: ai_generated` ＋ `provenance`（工具、提示詞、產生者、對應 `request_id`）。
-- 需求單：`request_id`、`beat_id`、`need`、`duration_ms`、`aspect: "9:16"`、`style`（`anime`／`photoreal`）、`suggested_prompt`（Flow 英文影片提示詞＋Gemini 中文圖片提示詞）、`status`。
+- **補鏡工作包（Missing-Shot Pack）**：解決剪輯師最花時間的「拉原片截圖＋寫提示詞」步驟：
+  - 自動以 `ffmpeg` 擷取該缺鏡段落前後鄰近鏡頭或同角色代表幀 PNG，存至專案 `exports/missing_shots/<request_id>/ref_01.png`…（記錄於 `reference_frames` 相對路徑陣列）；
+  - 自動產生 `suggested_prompt`：`image_prompt`（供 **GPT／Gemini** 搭配參考截圖生 9:16 圖）與 `veo_lite_prompt`（供 **Google Flow `Veo 3.1-Lite [Lower Priority]`** 免點數圖生影）。
 
 ## 12. 版本與遷移
 

@@ -2,6 +2,12 @@
 
 新紀錄加在最上方。格式：`## YYYY-MM-DD｜任務 ID｜摘要`，內容寫做了什麼、問題、後續注意。
 
+## 2026-12-31｜P0-10b & ADR-0010｜剪輯師訪談完成：確立雙模式腳本、剪映免費版 6.0+ 零 VIP 相容、補鏡截圖包、TDD 與免安裝綠色版實片驗收
+
+- 做了什麼：歸檔剪輯同事訪談回覆至 `docs/questions-for-editor.md` 與 `docs/trials/P0-10-feedback.md`，將 `P0-10b` 標為 `done`，新增 `docs/adr/0010-editor-interview-dual-mode-free-capcut-portable.md`（已接受），並同步更新 `AGENTS.md`、`README.md`、`docs/00,02,03,06,08` 與 `tasks/P0`–`P3`。確立：(1) P1 原生雙主流程——模式 A「原片精華濃縮（45–180s，超長拆 EP2，免 TTS 直接沿用原片口白＋原片配樂直通粗剪預覽）」與模式 B「重寫／混編旁白（MiniMax TTS＋SUNO 配樂）」；(2) 剪映免費版（橫跨舊版 6.0 與最新版 10.0）硬約束——嚴禁付費特效遮罩（`video_effects.enable_mask` 必須為 `false`，改用雙軌複製＋片段級 `common_mask` 影片蒙版），並廢除 `scale=1.0` 小圖置中改為「半放大 `scale≈2.0`＋底軌放大免費模糊底」（新增 `P0-07c`）；(3) 升級「一鍵補鏡工作包」自動從原片擷取前後參考 PNG 截圖＋GPT/Gemini 生圖與 Google Flow `Veo 3.1-Lite` 提示詞；(4) 全程強制 TDD 開發，主交付為免安裝綠色可攜版 `dist/ShortsStudio_Portable/`（`P1-13`），並指定唯讀複製 `01 腳本\第5期\1114-三國暗影錄AI` 真實素材至本機暫存完成自主端到端出片驗收（`P1-14`）。
+- 遇到的問題：`P0-07a` 初版產生器之 `video_effects.enable_mask=true` 與 `canvas_blur` 在剪映免費版 6.0 可能觸發 VIP 限制或不相容，且 `scale=1.0` 經同事確認畫面太小不用，已排入 `P0-07c` 與 `P1-12` 修正。
+- 後續注意：接下來啟動 `/teamwork` 多代理 TDD 開發，由 `P0-07c`、`P0-02`、`P0-09`、`P0-08`、`P0-11` 一路推進完成 `P1-01`～`P1-14`，最終以 `dist/ShortsStudio_Portable/` 對本機複製之 `1114-三國暗影錄AI` 完成雙模式剪映草稿＋9:16 mp4＋SRT＋補鏡截圖包自主驗收。
+
 ## 2026-12-30｜P0-10a｜《天秤之下》紙上試做包與初版剪映草稿預覽完成
 
 - 做了什麼：以 Python 標準庫（`zipfile` + `xml.etree.ElementTree`）解析快取之《天秤之下：死者之書(旁白逐字).docx》搭配既有 AutoSub SRT，並以 `vendor/ffmpeg` 唯讀抽樣擷取 16 張關鍵影格縮圖（`design/pilot/tianping/thumbs/`）。於 gitignored 的 `design/pilot/tianping/` 產出 2 版不破梗 Short 口白（版本 A 第一人稱 26 句／約 39.6s、版本 B 禁忌規則 25 句／約 38.6s，逐句驗證 4–9 字且無結局暴雷）、自然標點 TTS 複製稿、`proposal.json`、符合 `docs/08` 明亮電影海報風格的單檔靜態 HTML 簡報 `index.html`（1.07 MB，內嵌 12 張 base64 縮圖、零外部 CDN、零 `backdrop-filter`），並以 `P0-07a` 產生器附帶產出通過 `parser.py --verify --require-features` 的初版剪映草稿預覽 `Tianping-Short-v1/`（引用正斜線 UNC 無台標長片與台標 PNG，靜音導引音軌以 placeholder 內嵌）。順手修復 `spikes/capcut/generator.py` 離線 stat UNC 路徑會拋 `PermissionError` 的問題，並將 `docs/spikes/P0-07-capcut.md` §5 帳號名去識別化。

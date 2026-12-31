@@ -1,201 +1,170 @@
-# P1 核心引擎＋獨立桌面 MVP（兼相容 MCP 外掛，約 6 週）
+# P1 核心引擎＋免安裝綠色桌面版 MVP（雙模式、TDD 與實片出片驗收）
 
-目標：依 [ADR-0009](../docs/adr/0009-standalone-cli-oauth-slim-workflow.md)，以**垂直薄切片（Vertical Slices）**推進，直接交付**獨立桌面視窗（Tauri v2 / WebView2）＋ 背景託管官方 CLI 訂閱 OAuth ＋ 剪映草稿輸出**端到端可用版本；同事不需開開發者 IDE、在自己 8 GB 舊電腦上即可順暢完成 Short（且沒登入 AI 也能純手動走完）；同時引擎暴露固定清單本機 MCP Server 供工程於 Antigravity 除錯。
-
-推進順序：**切片 0（底座＋雙接頭外殼打通） → 切片 1（① 口白 → ② 配音端到端） → 切片 2（背景索引＋③ 段落排片剪接 → ④ 剪映草稿交付） → 切片 3（外部補鏡＋備案出片＋安裝檔與同事試用）**。
+目標：依 [ADR-0009](../docs/adr/0009-standalone-cli-oauth-slim-workflow.md) 與 [ADR-0010](../docs/adr/0010-editor-interview-dual-mode-free-capcut-portable.md)，全程採用 **TDD（先寫失敗測試 → 實作通過 → 重構檢查）** 與**垂直切片**推進，交付解壓即用的**免安裝綠色桌面版 `dist/ShortsStudio_Portable/`**，完整支援**「模式 A：原片精華濃縮（45–180s，免 TTS 直通粗剪）」**與**「模式 B：重寫／混編旁白（MiniMax TTS＋SUNO）」**、**一鍵補鏡截圖＋Flow `Veo 3.1-Lite` 提示詞包**、**剪映免費版（6.0～10.0）零 VIP 草稿輸出**與 **9:16 成品 mp4／SRT 出片**，並以唯讀複製自共用資料夾的真實案例完成自主出片驗證。
 
 ---
 
-## 切片 0：核心底座與桌面雙接頭外殼打通
+## 切片 0：核心底座、雙接頭伺服器與桌面外殼（TDD）
 
-### P1-01 專案存取、媒體根目錄與歸檔自動重定位
+### P1-01 專案存取、可攜資料目錄、媒體根目錄與歸檔重定位
 - 狀態：todo
 - 依賴：P0-11
 - 估時：2 天
-- 參考：docs/03 §1–2、docs/01 §5
-- 產出：`core/project.py`、`core/artifacts.py`、`core/settings.py`
+- 參考：docs/03 §1–2、docs/06 §1
+- 產出：先寫 `tests/test_project.py` → 實作 `core/project.py`、`core/artifacts.py`、`core/settings.py`
 - 驗收：
-  - [ ] 新建專案預設存於本機 `%USERPROFILE%\Videos\ShortsStudio\<日期-片名>\`；整包搬移資料夾後重新開啟正常；嚴格阻擋 `..` 路徑穿越
-  - [ ] 媒體根目錄對應（含 UNC `\\10.3.19.234\...`）；檔案指紋採 `size + head64k_sha1 + tail64k_sha1`（不綁死 `mtime`），母帶從 `YT影片-排播` 移至 `YT影片-已上架` 時可自動於根目錄重定位
-  - [ ] 同集若同時存在 `-LOGO` 與無台標母帶，回傳優先選用無台標母帶提示；長片與劇本只讀不複製；`.lock` 保證第二個實例唯讀
+  - [ ] TDD 測試涵蓋：綠色可攜模式（自動優先使用執行檔旁 `data/`）、專案整包搬移重開、嚴格阻擋 `..` 路徑穿越
+  - [ ] 媒體根目錄對應（含本機複製目錄與 UNC 路徑）；指紋採 `size + head64k_sha1 + tail64k_sha1`，檔案搬移後可自動重定位；同集有／無 `-LOGO` 母帶自動優先選無台標版；`.lock` 單一寫入保護
 
 ### P1-02 Command Bus 與事件紀錄
 - 狀態：todo
 - 依賴：P1-01
-- 估時：3 天
-- 參考：docs/03 §10、ADR-0004、ADR-0009
-- 產出：`core/commands/`、`core/events.py`
+- 估時：2.5 天
+- 參考：docs/03 §10、ADR-0004
+- 產出：先寫 `tests/test_commands.py` → 實作 `core/commands/`、`core/events.py`
 - 驗收：
-  - [ ] 支援時間軸細粒度 op（含段落 `trim`/`slip` 自動同步內部 `shots[]`、紅筆 `propose`/`accept`/`reject`、`pick_candidate`）；口白支援整段快照 `save_narration` 與不升版字幕微調 `update_caption_text`
-  - [ ] `base_version` 落後回傳 `version_conflict`；呼叫者為 `model` 時修改 `locked` 內容被拒
-  - [ ] 每次修改附加寫入 `events.jsonl`（候選選擇附選中與未選之英文穩定標籤快照；口白於定稿時自動比對 AI 初稿抽取乾淨修改前後範例對）
-  - [ ] `batch` 與 `undo` 屬性測試：隨機 op 復原到底等於初始狀態
+  - [ ] TDD 測試涵蓋：時間軸 op（含 `trim`/`slip` 自動同步內部 `shots[]`、紅筆 `propose`/`accept`/`reject`、`pick_candidate`）、口白整段快照 `save_narration` 與不升版字幕微調 `update_caption_text`
+  - [ ] `base_version` 衝突檢測、`locked` 保護、`batch` 一次 `undo` 復原到底等於初始狀態
+  - [ ] 每次修改寫入 `events.jsonl`（含英文穩定分類標籤快照與定稿口白修改範例對）
 
 ### P1-03 ToolRegistry、系列模板與 `based_on` 過期協調
 - 狀態：todo
 - 依賴：P1-02
 - 估時：2 天
-- 參考：ADR-0009、docs/02、docs/03 §8、docs/04 §1
-- 產出：`core/tool_registry.py`、`core/staleness.py`、`workflows/ai-story-short-v1.yaml`、`series/ebc-ai-story.yaml`
+- 參考：ADR-0009、docs/02、docs/03 §8、docs/04
+- 產出：先寫 `tests/test_tool_registry.py` → 實作 `core/tool_registry.py`、`core/staleness.py`、`workflows/ai-story-short-v1.yaml`、`series/ebc-ai-story.yaml`
 - 驗收：
-  - [ ] `ToolRegistry` 統一執行 Pydantic 參數驗證、`visibility` 權限控管、`locked` 攔截與非技術白話錯誤轉換
-  - [ ] 全部工具固定註冊不隱藏；前置產出物未就緒時回傳白話 `precondition_not_met`
-  - [ ] 產出物 `based_on` 過期偵測正確區分：「僅改 `caption_text` 字幕錯字 → 不過期」與「改口白 `text` 升版 → 標記配音與時間軸待同步，重排時保留 `locked` 段落」
+  - [ ] `ToolRegistry` 統一執行 Pydantic 驗證、`visibility` 控管、`locked` 攔截與白話錯誤轉換；全部工具固定註冊不隱藏
+  - [ ] `based_on` 過期偵測正確區分「僅改 `caption_text` 字幕字（不過期）」與「改腳本／口白內容（下游標待同步，重排保留 `locked` 段落）」
 
 ### P1-04 本機雙接頭伺服器（HTTP/SSE/Range ＋ MCP）、背景佇列與官方 CLI 託管
 - 狀態：todo
 - 依賴：P1-03、P0-02、P0-03
 - 估時：3 天
-- 參考：docs/01 §1–3、docs/04、docs/06 §4–5
-- 產出：`httpserver/`（`/api/*`、SSE 狀態推播、`/media/*` HTTP `206` Range 串流，僅綁 `127.0.0.1`＋隨機 token）、`mcp/server.py`（薄轉接 `ToolRegistry`）、`runtime/cli_runner.py`（託管官方 `claude`／`codex`／`gemini` CLI OAuth 狀態檢查、按需喚醒夾帶即時選取上下文、閒置釋放）、`core/jobs.py`、`hw/`、`doctor`（且入口強制 UTF-8 stdout/stderr）
+- 參考：docs/01 §1–3、docs/04、docs/06 §2
+- 產出：先寫 `tests/test_http_and_mcp.py` → 實作 `httpserver/`（`/api/*`、SSE、`/media/*` HTTP `206` Range 串流，僅綁 `127.0.0.1`＋token）、`mcp/server.py`（薄轉接 `ToolRegistry`）、`runtime/cli_runner.py`（託管官方 `claude`／`codex`／`gemini` CLI 按需喚醒與閒置釋放；未登入時優雅降級不影響純手動與確定性功能）、`core/jobs.py`、`hw/`、`doctor`（強制 UTF-8 stdout/stderr）
 - 驗收：
-  - [ ] UI 經 HTTP `/api/tools/*` 與外部／CLI 經 MCP 呼叫同一顆工具行為一致，且 SSE 即時收到狀態更新
-  - [ ] `runtime/cli_runner.py` 喚醒官方 CLI 時自動注入目前步驟與選取上下文（免多耗一輪 `sync`），完成後釋放子行程
-  - [ ] `doctor` 完整檢查 ffmpeg、編碼器、ONNX 模型、共用資料夾唯讀可達性、剪映版本與草稿目錄、官方 AI CLI 登入狀態
+  - [ ] HTTP `/api/tools/*` 與 MCP 呼叫同一工具結果完全一致，SSE 即時推播狀態更新，`/media/*` 正確回應 `206 Partial Content` Range 請求
+  - [ ] `doctor --json` 完整回報引擎、ffmpeg、編碼器、ONNX 模型、媒體根目錄、剪映草稿目錄與 CLI 執行期狀態
 
-### P1-05 獨立桌面外殼骨架、HttpHostBridge 與海報設計系統
+### P1-05 獨立桌面視窗外殼、HttpHostBridge 與海報設計系統
 - 狀態：todo
 - 依賴：P1-04
 - 估時：3 天
-- 參考：docs/01 §2、docs/08 全文、P0-02 報告
-- 產出：`desktop/`（Tauri v2 視窗管理引擎 sidecar 與關閉清理；開發期亦支援 `pnpm dev` 瀏覽器直連）、`ui/src/bridge/http.ts`、首頁海報牆＋右上副導 CLI OAuth 連線角標、頂部演職員表四步驟自由切換列（`口白 / 配音 / 剪接 / 交付`）、海報設計系統（暖白紙 `#F4EEE3`、朱紅 `#C8281E`、內嵌 `Noto Serif TC`／`Noto Sans TC`、副導紅筆筆記元件、「副導處理中…」防連點等待態）
+- 參考：docs/01 §2、docs/06 §1、docs/08 全文
+- 產出：`desktop/`（獨立於 `engine/` 外的桌面視窗啟動器，自動拉起 `shorts-studio-engine serve` sidecar、開啟原生 WebView2／Tauri 桌面視窗並於關閉時乾淨回收子行程）、`ui/src/bridge/http.ts`、首頁海報牆＋副導狀態角標、頂部四步自由分頁列（`剪輯腳本 / 配音 / 粗剪預覽 / 交付`）、海報設計系統（暖白紙 `#F4EEE3`、朱紅 `#C8281E`、內嵌思源宋體／思源黑體、紅筆提案元件、防連點等待態）
 - 驗收：
-  - [ ] UI 程式碼僅依賴 `HostBridge`（lint 規則驗證）；視窗在 `1280×820` 與縮窄 `<1024px` 下皆排版正常（經使用者視覺確認符合 `docs/08` 無卡片網格、無聊天氣泡牆）
-  - [ ] 關閉桌面視窗時引擎 sidecar 正常結束無孤兒行程；每次操作立即存回伺服器，重開不遺失
+  - [ ] `engine/` 維持零 UI 套件 import（`test_cli.py` 通過）；前端僅依賴 `HostBridge`
+  - [ ] 視窗開啟與關閉生命週期穩定無孤兒行程，外觀符合 `docs/08`（無卡片網格、無聊天氣泡牆）
 
 ---
 
-## 切片 1：① 口白 → ② 配音端到端
+## 切片 1：① 雙模式剪輯腳本 → ② 配音對齊（TDD）
 
-### P1-06 劇本 docx 解析與長片台詞快速索引（既有 SRT 短路）
+### P1-06 劇本 docx 解析與長片台詞索引（既有 SRT 短路 ＋ 語音／OCR 退路）
 - 狀態：todo
 - 依賴：P1-01、P0-09
 - 估時：2 天
 - 參考：docs/03 §3–4
-- 產出：`media/script_docx.py`（docx → `script.v1`，含於 `01 腳本` 跨子目錄自動依片名搜尋候選劇本）、`media/lines.py`（優先秒讀既有 AutoSub `.srt`/`.ass` 並對齊劇本 `item_id`）
+- 產出：先寫 `tests/test_script_and_lines.py` → 實作 `media/script_docx.py`（標準庫／輕量解析 docx → `script.v1`，支援跨子目錄自動搜劇本）、`media/lines.py`（優先秒讀既有 AutoSub `.srt`/`.ass`；無 SRT 時支援以 `sherpa-onnx`／底部差異 OCR 對齊劇本台詞時間碼，用畢即卸載 ONNX 釋放記憶體）
 - 驗收：
-  - [ ] 解析 ≥ 3 份歷史劇本 docx（外送、天空無僥倖、亡靈書），幕／場景／畫面／台詞／OS 分類正確率 ≥ 90%
-  - [ ] 選取《亡靈書審判》長片時自動配對 `01 腳本` 中的劇本與排播區既有 SRT，建案後 **≤ 3 秒即可進入 ① 口白畫面開工**（不阻塞等待代理檔轉檔）
+  - [ ] 解析歷史劇本 docx 幕／場景／畫面／台詞／OS 分類正確率 ≥ 90%
+  - [ ] 建立「劇本句子 ↔ 長片時間區間」對應，建案後即可立即進入 ① 剪輯腳本畫面
 
-### P1-07 口白階段工具、Skill 與 ① 口白畫面
+### P1-07 ① 雙模式剪輯腳本工具、Skill 與畫面（45–180s，超長拆 EP2）
 - 狀態：todo
 - 依賴：P1-05、P1-06
-- 估時：3.5 天
-- 參考：docs/03 §5、docs/04 §3、docs/08 §3
-- 產出：`stages/narrate/`、Skill `story-narration`（含歷史口白範例）與 `shorts-studio-operator`、`ui/src/views/narration/`（左劇本收合檢視、右劇本式口白編輯［中文輸入法 `compositionend` 防抖存檔］、副導紅筆提案劃線＋「採用／不要」、快捷動詞「擬初稿／換個開頭／再短一點／三種切入角」、一鍵**「複製配音稿（自然標點段落）」**與匯出逐行 txt）
+- 估時：3 天
+- 參考：ADR-0010、docs/03 §5、docs/08 §3
+- 產出：先寫 `tests/test_narrate.py` → 實作 `stages/narrate/`（支援**模式 A `condense_original` 濃縮提取原劇本台詞與 `source_span`［含無雲端 AI 時的確定性劇本精華抽取保底］** 與 **模式 B `rewrite_narration` 重寫／混編旁白**；45–180s 時長估算與 >180s 自動拆 `EP1/EP2` 提示；匯出逐行字幕稿與 **MiniMax TTS 自然標點配音稿**）、Skill `story-narration` 與 `shorts-studio-operator`、`ui/src/views/narration/`
 - 驗收：
-  - [ ] 對外送鬼訂單或亡靈書劇本擬出口白紅筆提案：一行 4–9 字、估計長度在目標內、停在懸念不揭露結局
-  - [ ] 手動改字流暢無輸入法跳字；點「採用／不要」正確處理紅筆提案；一鍵複製之 TTS 配音稿標點自然
+  - [ ] 模式 A 選完濃縮腳本按「直接粗剪預覽 →」可免匯入 TTS 直接產生含原片聲音之時間軸進入步驟 ③
+  - [ ] 模式 B 支援紅筆提案「採用／不要」、中文輸入法防抖存檔、一鍵複製 MiniMax TTS 自然斷句稿；超過 180 秒正確顯示拆 EP2 提示
 
-### P1-08 配音對齊階段（支援單檔與多檔拼接）與 ② 配音畫面
+### P1-08 ② 配音對齊階段（MiniMax 單檔／多檔拼接 ＋ SUNO 配樂）與畫面
 - 狀態：todo
 - 依賴：P1-07、P0-09
-- 估時：2.5 天
-- 參考：docs/03 §6、docs/06 §4、docs/08 §3
-- 產出：`stages/voice/`、`media/align.py`（呼叫 `vendor/autosub` 與 `sherpa-onnx` 強制對齊，支援單檔 MP3/WAV 或多個分句 MP3 自動拼接，**跑完立即卸載 ONNX Session 釋放記憶體**）、`ui/src/views/voice/`（大拖放區、點句試聽、念錯／漏句朱紅波浪底線、行內微調字幕錯字）
+- 估時：2 天
+- 參考：docs/03 §6、docs/06 §2
+- 產出：先寫 `tests/test_voice_align.py` → 實作 `stages/voice/`、`media/align.py`（整合 `vendor/autosub` 與 `sherpa-onnx` 強制對齊，支援單檔或多檔分句 MP3 自動拼接與選配 SUNO 配樂匯入，**對齊完立即卸載 ONNX 釋放記憶體並自動觸發 `build_timeline`**）、`ui/src/views/voice/`
 - 驗收：
-  - [ ] 單檔匯入（外送鬼訂單）與多檔分句匯入（天空無僥倖或合成素材）皆對齊成功，起訖誤差中位數 ≤ 100 ms
-  - [ ] 對齊期間引擎峰值 RSS ≤ 700 MB，對齊結束卸載模型後回落 ≤ 150 MB
+  - [ ] 單檔與多檔分句音檔對齊起訖誤差中位數 ≤ 100 ms；峰值 RSS ≤ 700 MB、卸載後 ≤ 150 MB
 
 ---
 
-## 切片 2：背景媒體索引 ＋ ③ 段落排片剪接 → ④ 剪映草稿交付
+## 切片 2：背景索引 ＋ ③ 粗剪預覽與一鍵補鏡包 → ④ 免費版剪映草稿與 9:16 mp4 出片（TDD）
 
-### P1-09 單次讀取母帶代理檔、切鏡、縮圖與底部差異 OCR 退路
+### P1-09 單次讀取母帶 540p 代理檔、切鏡、縮圖與主體自動裁切
 - 狀態：todo
-- 依賴：P1-04、P1-06、P0-09
+- 依賴：P1-04、P1-06、P0-08、P0-09
 - 估時：2.5 天
-- 參考：docs/01 §3 & §5、docs/06 §4
-- 產出：`media/{proxy,scenes,sheets,ocr}.py`、`stages/ingest/`
+- 參考：docs/01 §3、docs/06 §2、P0-08 報告
+- 產出：先寫 `tests/test_ingest_and_reframe.py` → 實作 `media/{proxy,scenes,sheets,ocr,reframe,annotate}.py`、`stages/ingest/`、`taxonomies/ai-story.yaml`
 - 驗收：
-  - [ ] 網路磁碟母帶**單次順序讀取**同時產出本機 `proxy/`（540p、GOP 0.5s、`BELOW_NORMAL_PRIORITY_CLASS`、`-threads 2`）與鏡頭切點；後續縮圖拼貼與燒入字幕框 `{y, h}` 偵測一律讀本機代理檔
-  - [ ] 有既有 SRT 時 10 分鐘長片在 4 執行緒限制下 **≤ 3 分鐘**完成代理檔＋切鏡＋劇本鏡頭對照；無 SRT 時底部差異觸發 RapidOCR 退路總計 **≤ 5 分鐘**且跑完立即卸載 OCR 模型
-  - [ ] 可中斷續跑，不阻塞前景口白與配音操作
+  - [ ] 母帶單次順序讀取產出本機 `proxy/`（540p、GOP 0.5s、`BELOW_NORMAL_PRIORITY_CLASS`、`-threads 2`）、鏡頭切點、燒入字幕遮罩框 `{y, h}` 與每鏡預設裁切（單人 `fill` 夾限防黑邊、寬景／雙人 `fit_blur` 半放大 `scale ≈ 2.0`）
+  - [ ] 無雲端 VLM 時亦能靠劇本對照＋本機輕量顯著性分析獨立完成全流程排片；有 AI 時支援對入圍候選鏡頭延遲看圖精標
 
-### P1-10 劇本引導式候選延遲看圖標註與自動裁切建議
+### P1-10 確定性段落自動排片（`build_timeline`）、剪接調整工具與「一鍵補鏡工作包」
 - 狀態：todo
-- 依賴：P1-09、P0-08
-- 估時：2.5 天
-- 參考：docs/04 §3、docs/05 §2、P0-08 報告
-- 產出：`taxonomies/ai-story.yaml`（英文穩定 ID＋繁中顯示名）、`media/annotate/`（優先由劇本 `[畫面：…]`＋台詞對照建立全片基礎索引，僅對入圍候選鏡頭批次呼叫 `get_untagged_shots`／`write_shot_annotations` 看圖精標，無 AI 時以本機顯著性／中心框保底）、`media/reframe.py`
-- 驗收：
-  - [ ] 不需跑完全片 200 顆 VLM 看圖即可搜尋並排出初版時間軸；對入圍候選批次看圖標註後自動更新主體框與 `fill`／`fit_blur` 建議
-  - [ ] 雙人分開或寬景鏡頭依 `P0-08` 規則自動建議 `fit_blur`
-
-### P1-11 確定性段落自動排片（`build_timeline`）與剪接調整工具
-- 狀態：todo
-- 依賴：P1-08、P1-10
+- 依賴：P1-07、P1-08、P1-09
 - 估時：3 天
-- 參考：docs/02 §1–2、docs/03 §7、docs/04 §3
-- 產出：`stages/arrange/`（含配音對齊完成後 <1 秒自動執行的確定性 `build_timeline()`、`set_pacing`、全部時間軸與單鏡 `shots[]` 調整工具、副導紅筆換鏡提案工具）、Skill `shot-picking` 與 `shot-annotation`
+- 參考：ADR-0010、docs/03 §7 & §11、docs/04 §3
+- 產出：先寫 `tests/test_timeline_and_missing_shots.py` → 實作 `stages/arrange/`（同時支援**模式 A 原片音軌＋原片配樂**與**模式 B TTS 音軌＋SUNO 配樂**的確定性段落 `build_timeline()`、`set_pacing`、全部時間軸與單鏡 `shots[]` 調整工具）、`media/importers/` 與**一鍵補鏡工作包產生器**（缺鏡處自動用 `ffmpeg` 擷取原片前後參考 PNG 截圖至 `exports/missing_shots/<request_id>/` 並產生 GPT/Gemini 生圖＋Google Flow `Veo 3.1-Lite` 提示詞）、Skill `shot-picking`
 - 驗收：
-  - [ ] `build_timeline()` 依口白句界選出長片連續段落（涵蓋 2–5 句、保留原切點節奏），自動填入每段內部 `shots[]` 的裁切與版面、5 組 `candidates[]`、燒入字幕遮罩、以及裁切至片尾（含 `hold_ms`＋淡出）的配樂軌
-  - [ ] `set_pacing(fast|standard|relaxed)` 可整條重算未鎖定段落並保留 `locked: true` 段落；找不到合適畫面時自動建立缺鏡需求單
+  - [ ] 模式 A 與模式 B 皆能在 < 1 秒排出無縫段落時間軸（含內部 `shots[]`、5 組 `candidates[]`、字幕遮罩與自動裁切至片尾的音軌）
+  - [ ] 缺鏡段落可一鍵產出真實 PNG 參考截圖與生圖／Flow `Veo 3.1-Lite` 提示詞；匯入外部 9:16 影片或靜態圖（自動慢推、`sub_blur: "off"`）可自動歸位
 
-### P1-12 ③ 剪接海報工作台畫面（雙緩衝預覽與單鏡裁切）
+### P1-11 ③ 粗剪預覽海報工作台畫面（雙緩衝流暢預覽 ＋ 補鏡面板）
 - 狀態：todo
-- 依賴：P1-05、P1-11、P0-02
-- 估時：4.5 天
-- 參考：docs/08 §1–3、`design/mockups/arrange-v0.html`
-- 產出：`ui/src/views/arrange/`：左口白對照（點句跳轉、行內**「僅改字幕文字」vs「改稿重配音」**）、中 9:16 海報預覽（**雙 `<video>` 緩衝＋Web Audio 口白配樂混音主時鐘**、**低解析 `<canvas>` 模擬字幕模糊帶與 `fit_blur` 背景**、台標與新字幕疊加、下方**「節奏：快 ／ 標準 ／ 緩」**切換）、右備選段落（即點即換、段落內單鏡 `fill`/`fit_blur` 與水平裁切拖曳、紅筆換鏡「採用／不要」）、底部深墨膠卷時間軸與「對這一顆說點什麼…」輸入線
+- 依賴：P1-05、P1-10、P0-02
+- 估時：3.5 天
+- 參考：docs/08 §1–3
+- 產出：`ui/src/views/arrange/`：左腳本對照（點句跳轉、行內「僅改字幕錯字」vs「改稿重配」）、中 9:16 海報粗剪預覽（**雙 `<video>` 緩衝＋Web Audio 主時鐘**、**低解析 `<canvas>` 模擬免費版雙軌字幕模糊遮罩與半放大模糊底**、台標與新字幕疊加、**「節奏：快 ／ 標準 ／ 緩」**切換）、右備選段落與**一鍵補鏡工作包檢視／複製／拖入歸位**、底部膠卷時間軸與副導輸入線
 - 驗收：
-  - [ ] 在 Chrome DevTools `4x CPU slowdown` 模擬舊電腦下連續播放跨段落切換無黑屏、無明顯掉幀（零 `backdrop-filter`）
-  - [ ] 純手動點備選、拖裁切、切版面、改字幕錯字、鎖定段落皆毫秒級反應並記錄 `events.jsonl`
+  - [ ] 多段落連續粗剪預覽音畫同步、跨段無黑屏、零 `backdrop-filter`
+  - [ ] 手動換備選、調水平偏移、切滿版／半放大補底、改字幕錯字、複製補鏡提示詞皆立即可用並寫入 `events.jsonl`
 
-### P1-13 剪映草稿輸出與 ④ 交付畫面
+### P1-12 剪映免費版（6.0～10.0）草稿輸出、9:16 mp4／SRT 出片渲染與 ④ 交付畫面
 - 狀態：todo
-- 依賴：P1-11、P1-12、P0-07a、P0-07b
+- 依賴：P1-10、P1-11、P0-07c
 - 估時：4 天
-- 參考：ADR-0008、docs/03 §9、P0-07 報告
-- 產出：`stages/deliver/capcut/`（骨架範本產生器：`draft_content.json` + `draft_meta_info.json`、微秒影格整數對齊、**將段落 `shots[]` 自動展開為剪映主軌無縫相接 `segment`**、字幕模糊遮罩、`fit_blur` 背景、口白與裁切配樂軌、系列樣式字幕軌、**獨立最上層台標軌**）、`ui/src/views/deliver/`（海報成品預覽、「放進剪映」主按鈕、輸出路徑提示）
+- 參考：ADR-0008、ADR-0010、docs/03 §9、P0-07c 報告
+- 產出：先寫 `tests/test_deliver_capcut_and_render.py` → 實作 `stages/deliver/capcut/`（將 `shots[]` 展開為無縫 `segment`、**免費版雙軌影片蒙版字幕模糊 `enable_mask: false`**、**雙軌免費半放大模糊底 `scale ≈ 2.0`**、雙代結構相容 6.0 與 10.0、獨立最上層台標軌）、`media/render.py`（以 `vendor/ffmpeg` 直接渲染視覺一致之 **9:16 成品 mp4**＋`export_srt`＋`media/qc.py`）、`ui/src/views/deliver/`
 - 驗收：
-  - [ ] 輸出的草稿在同事電腦的剪映直接出現在首頁並開啟正常，畫面裁切、`fit_blur`、遮罩、字幕、台標與桌面預覽一致
-  - [ ] 重複輸出自動編號（`-v1`、`-v2`）絕不覆蓋舊版或同事既有草稿；關掉獨立台標軌即可直出無台標版
+  - [ ] 產出之剪映草稿 100% 通過免費版零 VIP 鎖、零縫隙、雙版本結構與素材路徑完整性測試；重複輸出自動編號（`-v1`、`-v2`）絕不覆蓋既有草稿
+  - [ ] 產出之 **9:16 成品 mp4** 與 **SRT** 經 `ffprobe` 驗證解析度 `1080×1920`、30fps、音軌響度正常、畫面無黑幀且底部原字幕已模糊遮蔽並疊好新字幕與台標
 
 ---
 
-## 切片 3：外部補鏡、備案出片、桌面安裝包與同事實機試用
+## 切片 3：免安裝綠色版打包與真實案例複製出片自主驗收
 
-### P1-14 外部素材入口與缺鏡需求單
+### P1-13 免安裝綠色版一鍵打包（`dist/ShortsStudio_Portable/`）
 - 狀態：todo
-- 依賴：P1-09、P1-11
+- 依賴：P1-05、P1-11、P1-12、P0-03
 - 估時：2 天
-- 參考：ADR-0006、docs/03 §11
-- 產出：`media/importers/`（選檔拖入、`inbox/` 資料夾監看）、缺鏡需求單（依前後鏡頭 `anime`／`photoreal` 畫風建議 Flow 英文影片提示詞＋Gemini 中文圖片提示詞）
+- 參考：ADR-0010、docs/06 全文
+- 產出：`scripts/build-portable.ps1`、打包測試 `tests/test_portable_bundle.py`，輸出完整免安裝綠色目錄 `dist/ShortsStudio_Portable/`（含 `ShortsStudio.exe` 桌面視窗啟動器、`ShortsStudio-CLI.cmd`、`engine/` PyInstaller `--onedir`［顯式排除 torch/pytest 等開發套件］、`ui/` 內嵌字型靜態檔、`vendor/ffmpeg/`、`models/`、`series/`、`workflows/`、`taxonomies/`、`templates/capcut/`、`plugin/skills/`、預設 `data/`）
 - 驗收：
-  - [ ] 匯入 9:16 補拍影片（含 `720×1280`）與 9:16 靜態圖（自動套用慢推 `keyframes` 與 `sub_blur: "off"`）可對應回需求單並置入 `V1`/`V2`
-  - [ ] `ai_generated` 素材在膠卷時間軸上有清楚標記
+  - [ ] 將 `dist/ShortsStudio_Portable/` 複製至 repo 外隔離目錄（如 `%TEMP%\ShortsStudio_Isolated_Test\`）並將 `PATH` 縮減為 `C:\Windows\System32;C:\Windows`（清除所有 `PYTHON*`/`UV_*`/`NODE*` 環境變數）後：
+    1. `engine\shorts-studio-engine.exe doctor --json` 全綠；
+    2. 啟動桌面服務端點回應前端 UI 與 `/api/*` 健康檢查正常，關閉後無殘留孤兒行程；
+    3. 執行期不含任何違規大型開發套件，引擎待機記憶體 ≤ 150 MB
 
-### P1-15 SRT 匯出、輕量 mp4 備案輸出與基礎品管
+### P1-14 真實案例（`1114-三國暗影錄AI`）本機複製端到端出片自主驗收
 - 狀態：todo
-- 依賴：P1-11
+- 依賴：P1-13
 - 估時：2 天
-- 參考：docs/06 §4
-- 產出：`export_srt`、`media/render.py`（ffmpeg 備案輸出 9:16 mp4，自動選編碼器與 `libx264` 退路）、`media/qc.py`（檢查總長偏離、缺鏡未補、音檔遺失、主體嚴重裁切）
+- 參考：ADR-0010、AGENTS.md
+- 目標：嚴格唯讀從 **`\\10.3.19.234\給12樓攝影中心\攝影暫存區\羅令媛\【東森AI說故事】\01 腳本\第5期\1114-三國暗影錄AI`**（以及其對應之長片母帶與【壓框素材】台標檔）單向複製測試素材至本機 gitignored 驗證目錄（`dataset/cache/real_e2e_verify/sanguo/`），**直接使用打包完成的免安裝綠色版 `dist/ShortsStudio_Portable/`** 執行端到端出片，並與該資料夾內同事真實歷史成品／草稿對照完成自動化＋抽幀視覺檢驗。
+- 產出：自動化實片驗收腳本 `scripts/verify-real-case.ps1`（或 `.py`）、實片驗證報告 `docs/trials/P1-portable-verification.md`（不提交同事原始劇本文字與真實影片進 git）
 - 驗收：
-  - [ ] SRT 時間與字幕文字（含 `caption_text` 覆寫）與剪映草稿完全一致
-  - [ ] 當剪映未安裝或版本不相容時，可順利輸出備案 9:16 mp4＋SRT
-
-### P1-16 桌面版安裝檔 v0
-- 狀態：todo
-- 依賴：P1-05、P1-12、P1-13、P1-15
-- 估時：3 天
-- 參考：docs/06 全文、ADR-0002、ADR-0009
-- 產出：`installer/`（使用者層級免管理員權限安裝包：打包桌面主程式、`PyInstaller --onedir` 引擎、`vendor/ffmpeg`、ONNX 模型、內嵌字型、Skills、剪映範本、官方 AI CLI 一鍵引導與選配 Antigravity 外掛註冊）
-- 驗收：
-  - [ ] 在乾淨無開發環境的 Windows 電腦（或 Windows Sandbox／同事舊電腦）安裝後啟動桌面 App，`doctor` 全綠
-  - [ ] 解除安裝保留使用者設定與專案；覆蓋升級不影響既有專案
-
-### P1-17 端到端測試與同事實機試用
-- 狀態：todo
-- 依賴：P1-13、P1-14、P1-16
-- 估時：3 天
-- 參考：docs/00 成功指標、docs/06 §4、docs/08 §5
-- 產出：`engine/tests/test_e2e.py`（合成素材全流程自動測試）、`docs/trials/P1-trial.md`
-- 驗收：
-  - [ ] 自動 E2E：建案 → 劇本/台詞索引 → 口白（含紅筆採用） → 配音對齊 → 確定性排片 → 調整 op → 產出剪映草稿結構驗證＋SRT＋備案 mp4
-  - [ ] 低規資源門檻驗收：全流程引擎峰值記憶體 ≤ 700 MB、待機 ≤ 150 MB
-  - [ ] 同事在**自己的公司電腦**上用桌面 App 獨立完成 3 支真實 Short（首支為《天秤之下》或新排播集數）；記錄人工耗時（目標 ≤ 30 分）、AI 口白保留率、選鏡前 5 命中率、剪映草稿 100% 直接開啟、以及同事回饋
+  - [ ] 共用資料夾 `\\10.3.19.234\...` 零寫入、零修改（所有測試讀寫均在本機 `dataset/cache/real_e2e_verify/` 內完成）
+  - [ ] 使用 `dist/ShortsStudio_Portable/` 對 `1114-三國暗影錄AI` 本機複製素材跑通**模式 A（原片精華濃縮直通出片）**與**模式 B（口白＋配音 MP3 對齊出片）**，成功產出：
+    1. **免費版 6.0+ 相容剪映草稿資料夾**（通過零 VIP 特效遮罩鎖、微秒 0 縫隙、素材 100% 可解析檢查）；
+    2. **時間精準對齊之 `.srt` 字幕檔**；
+    3. **實際可播放之 9:16 成品 `.mp4`**（通過 `ffprobe` 音視訊流檢查，並自動抽取前／中／後關鍵影格確認：9:16 構圖正常、底部原燒入字幕已被模糊遮蔽、新字幕與右上台標清晰呈現、音訊非靜音）；
+    4. **一鍵補鏡工作包**（確認 `exports/missing_shots/` 內產出原片參考 PNG 截圖與 GPT/Gemini 生圖＋Flow `Veo 3.1-Lite` 提示詞）
+  - [ ] 全流程引擎峰值記憶體 ≤ 700 MB，`scripts\check.ps1` 全綠，`git status` 乾淨無殘留敏感素材
 
 ## 新增任務
 

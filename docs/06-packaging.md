@@ -1,49 +1,51 @@
-# 06 安裝包與跨電腦部署
+# 06 免安裝綠色版打包與跨電腦部署
 
-## 1. 目標
+> 依 [ADR-0010](adr/0010-editor-interview-dual-mode-free-capcut-portable.md) 定案：比照同事已在使用的 `AutoSub_Portable`，主交付產物直接為**免安裝綠色可攜版 `dist/ShortsStudio_Portable/`**（解壓即用、免寫系統登錄檔、免系統管理員權限、跨舊電腦隨拷隨開）。
 
-任何一台公司 Windows 10/11 電腦（無系統管理員權限）：執行安裝檔 → 開啟桌面上的 **Shorts Studio** → 一鍵登入既有 AI 訂閱帳號（或純手動使用）→ 可用。不需要預先安裝 Python、ffmpeg、Rust、Node。
+## 1. 免安裝綠色版目錄結構（`dist/ShortsStudio_Portable/`）
 
-## 2. 安裝內容
+```text
+ShortsStudio_Portable/
+├── ShortsStudio.exe            # 桌面視窗主啟動器（自動拉起 engine sidecar 並開啟原生桌面視窗）
+├── ShortsStudio-CLI.cmd        # 命令列診斷捷徑（轉發至 engine\shorts-studio-engine.exe）
+├── engine/                     # PyInstaller --onedir 產出（主程式 + _internal/，嚴禁 --onefile）
+│   ├── shorts-studio-engine.exe
+│   └── _internal/
+├── ui/                         # Vite 建置之靜態海報前端（內嵌 Noto Serif TC / Noto Sans TC 字型）
+├── vendor/
+│   └── ffmpeg/                 # ffmpeg.exe / ffprobe.exe
+├── models/                     # sherpa-onnx paraformer-zh-int8 + silero_vad（及選配 RapidOCR ONNX）
+├── series/                     # ebc-ai-story.yaml 系列模板
+├── workflows/                  # ai-story-short-v1.yaml 預設流程與快捷動詞
+├── taxonomies/                 # ai-story.yaml 分鏡分類法
+├── templates/
+│   └── capcut/                 # 去識別化剪映草稿骨架範本（相容免費版 6.0 與 9.x/10.0）
+├── plugin/
+│   └── skills/                 # 共用 SKILL.md（供背景官方 CLI 與 Antigravity 使用）
+└── data/                       # 可攜式本機設定、個人偏好與預設專案區（首次執行自動建立）
+    ├── settings.json
+    └── projects/
+```
 
-| 元件 | 來源 | 安裝位置 |
-|---|---|---|
-| 桌面主程式 `ShortsStudio.exe`（Tauri v2 / WebView2 外殼＋海報前端 UI） | `desktop/` ＋ `ui/` 建置產物 | `%LOCALAPPDATA%\Programs\ShortsStudio\` |
-| 核心引擎 `shorts-studio-engine.exe` ＋ `_internal/` | **PyInstaller `--onedir`**（已於 `P0-03` 驗證定案，約 80.5 MB，嚴禁 `--onefile`） | `%LOCALAPPDATA%\Programs\ShortsStudio\engine\` |
-| `ffmpeg.exe` / `ffprobe.exe` | 建置腳本下載固定版本（獨立於 `.exe` 外） | `%LOCALAPPDATA%\Programs\ShortsStudio\vendor\ffmpeg\` |
-| 語音對齊模型（`sherpa-onnx paraformer-zh-int8`＋`silero_vad`）與底部字幕條 OCR 模型（RapidOCR ONNX） | 隨安裝檔或離線模型包附帶（獨立存放，更新程式免重抓模型） | `%LOCALAPPDATA%\ShortsStudio\models\` |
-| 官方 AI CLI 執行期引導（`codex` 原生執行檔 ／ `claude` ／ `gemini` CLI） | 桌面設定頁「一鍵安裝／偵測並開啟官方 OAuth 登入」（公司若擋外網下載可附離線執行期包） | `%LOCALAPPDATA%\ShortsStudio\runtimes\` |
-| Skills 與系列／剪映草稿範本 | `plugin/skills/`、`series/`、`templates/capcut/<版本>/` | 隨主程式附帶（並可選鍵註冊至 `%USERPROFILE%\.gemini\config\plugins\shorts-studio\` 供工程於 Antigravity 使用） |
-| 字型（思源宋體 Heavy `Noto Serif TC`、思源黑體 Bold `Noto Sans TC`） | 隨前端／安裝包內嵌 | 隨主程式附帶 |
+- **可攜模式偵測**：當執行檔旁存在 `data/`（或設定 `SHORTS_STUDIO_PORTABLE=1`）時，所有設定與快取優先讀寫綠色資料夾內的 `data/`，整包複製到同事的 Intel 四代舊電腦直接點兩下 `ShortsStudio.exe` 即可運作。
+- **桌面視窗啟動器實作策略（零工具鏈阻塞）**：
+  - `desktop/` 完全獨立於 `engine/` 之外（確保 `engine/` 通過零 UI 套件 import 邊界測試）。
+  - 若建置機具備 Rust／MSVC 工具鏈可編譯 Tauri v2 `ShortsStudio.exe`；若無 MSVC／Rust，採用獨立打包之輕量原生 WebView2／Edge `--app` 桌面視窗啟動器 `ShortsStudio.exe`（管理 `shorts-studio-engine.exe serve` 生命週期、隨機 token 注入與視窗關閉自動清理子行程），確保在任何開發與目標 Windows 10/11 機器 100% 可建置、可雙擊開啟。
 
-- 全程安裝於使用者層級（`%LOCALAPPDATA%`、`%APPDATA%`），避開公司電腦 UAC 管理員權限限制。
-- 使用者設定：`%APPDATA%\ShortsStudio\settings.json`（媒體根目錄對應、選用的 AI CLI 類型、剪映草稿目錄覆寫）。
-
-## 3. 安裝檔演進
-
-| 階段 | 工具 | 內容 |
-|---|---|---|
-| P1（`P1-16`） | Inno Setup 或 Tauri NSIS Bundler | 桌面視窗外殼＋引擎 sidecar＋ffmpeg＋模型＋CLI OAuth 引導＋`doctor`；版本號手動更新 |
-| P3（`P3-03`） | Tauri NSIS Bundler ＋ Updater | 內部共用資料夾／伺服器自動更新；程式碼簽章〔待決定：公司憑證〕 |
-
-## 4. 低規格目標硬體保護（`hw/`）
-
-> **最低驗收規格**：公司舊電腦 **i5-4570（4 核 4 緒）／Intel HD 4600 內顯／8 GB RAM／Windows 10**（同 AutoSub）。
+## 2. 低規格目標硬體保護（Intel 第四代 `i5-4570`／內顯／8 GB RAM）
 
 | 資源面向 | 強制保護機制 |
 |---|---|
-| **記憶體（8 GB 總量，扣除 Windows＋剪映後引擎預算 ≤ 700 MB 峰值）** | 1. 不引入 PyTorch／CUDA；<br>2. `sherpa-onnx` 與 `RapidOCR` ONNX Session **用畢立即釋放並 `gc.collect()`**（待機 ≤ 120 MB）；<br>3. 官方 AI CLI 子行程採**按需喚醒、完成後釋放**，不背景常駐多個 Node 行程。 |
-| **CPU 與網路磁碟 I/O** | 1. 優先讀取同集**既有 AutoSub `.srt`**（0 秒跳過全片 OCR）；無 SRT 時僅裁底部字幕條並在像素變化幀跑 OCR；<br>2. 網路母帶**單次順序讀取**同時產本機 540p 代理檔（GOP 0.5s）與切鏡；<br>3. `ffmpeg` 以 `BELOW_NORMAL_PRIORITY_CLASS` 與 `-threads 2` 執行。 |
-| **內顯與前端預覽** | 1. 雙 `<video>` 緩衝交替預載＋Web Audio 主時鐘，消除切鏡黑屏；<br>2. **禁止在播放中的 `<video>` 上疊加 CSS `backdrop-filter: blur()`**，字幕模糊帶與 `fit_blur` 背景改用低解析 `<canvas>` 縮放繪製。 |
-| **備案出片編碼器** | `ffmpeg -encoders` ＋ 試編 1 秒實測：nvenc → qsv（失敗即退）→ amf → `libx264 -preset veryfast` |
+| **記憶體（引擎峰值 RSS ≤ 700 MB，待機 ≤ 150 MB）** | 不引入 PyTorch／CUDA；`sherpa-onnx` 與 `RapidOCR` ONNX Session **用畢立即釋放並 `gc.collect()`**；背景官方 AI CLI 子行程採按需喚醒、完成即釋放。 |
+| **CPU 與網路磁碟 I/O** | 優先採用同集既有 `.srt`（0 秒免全片 OCR）；模式 A（原片精華濃縮）免配 TTS 直通排片；網路母帶單次順序讀取產本機 540p 代理檔；`ffmpeg` 設 `BELOW_NORMAL_PRIORITY_CLASS` 與 `-threads 2`。 |
+| **內顯與前端預覽** | 雙 `<video>` 緩衝交替預載＋Web Audio 主時鐘；**嚴禁在播放 `<video>` 上使用 CSS `backdrop-filter: blur()`**，改以低解析 `<canvas>` 縮放模擬字幕模糊帶與半放大模糊底。 |
 
-## 5. `shorts-studio-engine doctor`
-
-檢查並輸出 JSON／白話報告：引擎版本、UTF-8 輸出環境、ffmpeg、可用硬體／軟體編碼器、ONNX 模型完整性、媒體根目錄（含 `\\10.3.19.234\...` 共用資料夾唯讀可達性）、**剪映安裝版本與草稿目錄可寫性**、已偵測或已登入之官方 AI CLI（`claude`／`codex`／`gemini`）狀態、本機埠可用性。
-
-## 6. 建置流程（`P1-16` 實作）
+## 3. 一鍵打包與自主驗證指令
 
 ```powershell
-# 示意，實際指令於 P1-16 定案
-installer\build.ps1 -Version 0.1.0   # 建置 ui → 打包 PyInstaller onedir engine → 建置 desktop 外殼 → 封裝安裝檔
+# 建置完整免安裝綠色版至 dist\ShortsStudio_Portable\（並可選打包成 .zip）
+powershell -ExecutionPolicy Bypass -File scripts\build-portable.ps1
+
+# 驗證綠色版在精簡 PATH 隔離環境下健康檢查全綠
+dist\ShortsStudio_Portable\engine\shorts-studio-engine.exe doctor --json
 ```
