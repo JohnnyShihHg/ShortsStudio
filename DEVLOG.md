@@ -2,6 +2,16 @@
 
 新紀錄加在最上方。格式：`## YYYY-MM-DD｜任務 ID｜摘要`，內容寫做了什麼、問題、後續注意。
 
+## 2026-12-31｜Roadmap｜調整階段順序（P4 先於 P3、P3-01 暫緩）與更新 P4-04 本地粗剪配音＋網頁提示詞雙軌策略
+
+- 做了什麼：
+  - 依貴司確定採用官方 CLI 訂閱模式、不導入企業／付費 API 之決策，調整 [docs/07-roadmap.md](docs/07-roadmap.md)、[tasks/README.md](tasks/README.md)、[tasks/P4-team-extension.md](tasks/P4-team-extension.md) 與 [tasks/P3-standalone-app.md](tasks/P3-standalone-app.md)。
+  - 將 **P4 執行順位提前至 P3 之前**，**P3 移至最後階段**；`P3-01` 標記 `blocked`（暫緩），並解除 `P3-02` 與 `P3-04` 對 `P3-01` 的依賴（`P3-04` 精簡為桌面官方 CLI ＋ MCP Server 雙路徑回歸測試）。
+  - 改寫 **`P4-04`** 為「**本地即時粗剪配音 ＋ 網頁版正式配音提示詞包（免 API 雙軌工作流）**」：本地同步生成基礎語音供立即粗剪預覽（採 Windows SAPI／OneCore 或 `sherpa-onnx`，維持禁止打包 `edge_tts`），同時輸出 MiniMax／Gemini AI Studio 網頁版一鍵複製提示詞包，正式音檔拖回後自動對齊並 100% 保留鎖定段落。
+  - 更新 **`P4-05`** 優先強化網頁版補鏡提示詞包與批次歸位（付費 API 直連留待未來選配），並標明 `P4-02` 依賴 P2 偏好系統。
+- 遇到的問題：無。
+- 後續注意：目前執行順序為 `P0 → P1（含 P1-16/P1-17）→ P2 → P4 → P3（P3-01 暫緩）`。
+
 ## 2026-12-31｜P1-15｜內建執行環境套件自動安裝流程與本機綠色免安裝包建置驗證
 
 - 做了什麼：
