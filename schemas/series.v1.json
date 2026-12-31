@@ -29,7 +29,7 @@
         "fps": { "type": "number", "exclusiveMinimum": 0 }
       }
     },
-    "target_ms": { "type": "integer", "minimum": 1000 },
+    "target_ms": { "type": "integer", "minimum": 1000, "default": 55000 },
     "pacing": {
       "type": "object",
       "additionalProperties": false,
@@ -59,6 +59,7 @@
           "required": ["file", "capcut"],
           "properties": {
             "file": { "type": ["string", "null"] },
+            "enabled_default": { "type": "boolean", "default": true },
             "capcut": {
               "type": "object",
               "additionalProperties": false,
@@ -95,7 +96,43 @@
             },
             "treatment": { "enum": ["blur", "mask", "none"] }
           }
+        },
+        "burned_logo": {
+          "anyOf": [
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["detect", "fallback", "treatment"],
+              "properties": {
+                "detect": { "enum": ["auto", "fixed", "off"] },
+                "fallback": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": ["x", "y", "w", "h"],
+                  "properties": {
+                    "x": { "type": "number", "minimum": 0, "maximum": 1 },
+                    "y": { "type": "number", "minimum": 0, "maximum": 1 },
+                    "w": { "type": "number", "exclusiveMinimum": 0, "maximum": 1 },
+                    "h": { "type": "number", "exclusiveMinimum": 0, "maximum": 1 }
+                  }
+                },
+                "treatment": { "enum": ["blur", "mask", "none"] }
+              }
+            },
+            { "type": "null" }
+          ]
         }
+      }
+    },
+    "layout_defaults": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "fit_blur_scale": { "type": "number", "minimum": 1.0, "maximum": 3.5, "default": 2.0 },
+        "min_bg_scale": { "type": "number", "exclusiveMinimum": 0, "default": 3.1605 },
+        "bg_blur_value": { "type": "number", "minimum": 0, "maximum": 1, "default": 0.5 },
+        "sub_blur_value": { "type": "number", "minimum": 0, "maximum": 1, "default": 0.5 },
+        "free_capcut_mode": { "type": "boolean", "default": true }
       }
     },
     "captions": {
@@ -108,7 +145,7 @@
         "bold": { "type": "boolean" },
         "style_preset": { "type": "integer", "minimum": 1 },
         "scale_range": {
-          "type": "array",
+          "type": ["array", "null"],
           "prefixItems": [
             { "type": "number", "exclusiveMinimum": 0 },
             { "type": "number", "exclusiveMinimum": 0 }
@@ -125,7 +162,7 @@
             "y": { "type": "number" }
           }
         },
-        "bubble_style": { "type": "object" }
+        "bubble_style": { "type": ["object", "null"] }
       }
     },
     "end_card": {

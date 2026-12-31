@@ -9,17 +9,22 @@
 
 from __future__ import annotations
 
+import io
 import json
 import subprocess
 import sys
 from pathlib import Path
 
-from generator import generate_draft
-from parser import check_template_deidentified, summarize_draft, verify_draft
+from generator import generate_draft  # type: ignore[import-not-found]
+from parser import (  # type: ignore[import-not-found]
+    check_template_deidentified,
+    summarize_draft,
+    verify_draft,
+)
 
-if hasattr(sys.stdout, "reconfigure"):
+if isinstance(sys.stdout, io.TextIOWrapper):
     sys.stdout.reconfigure(encoding="utf-8")
-if hasattr(sys.stderr, "reconfigure"):
+if isinstance(sys.stderr, io.TextIOWrapper):
     sys.stderr.reconfigure(encoding="utf-8")
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
@@ -127,7 +132,7 @@ def main() -> int:
             print(
                 f"  - {label}: cc={s['app_version']}->{s['last_modified_app_version']} "
                 f"new_ver={s['new_version']} canvas={s['canvas']['width']}x{s['canvas']['height']} "
-                f"fps={s['fps']} dur={s['duration_us']/1e6:.2f}s "
+                f"fps={s['fps']} dur={s['duration_us'] / 1e6:.2f}s "
                 f"synced={s['timeline_copy_synced']} gaps={len(s['main_track_gaps'])} "
                 f"blur_mask={s['has_blur_mask']} kfs={s['keyframe_segments']} "
                 f"tracks={len(s['tracks'])}"
@@ -164,6 +169,7 @@ def main() -> int:
                 "in_ms": 6000,
                 "out_ms": 10000,
                 "layout": "fit_blur",
+                "fit_scale": 2.0,
                 "bg_blur": 0.5,
                 "sub_blur": True,
             },
@@ -200,7 +206,7 @@ def main() -> int:
         },
         "subtitles": [
             {"start_ms": 200, "end_ms": 3800, "text": "第一段滿版置中測試"},
-            {"start_ms": 4200, "end_ms": 7800, "text": "第二段原比例模糊底"},
+            {"start_ms": 4200, "end_ms": 7800, "text": "第二段半放大模糊底"},
             {"start_ms": 8200, "end_ms": 11800, "text": "第三段右偏裁切測試"},
         ],
         "logo": {
@@ -222,6 +228,18 @@ def main() -> int:
         for err in errors:
             print(f"  - {err}", file=sys.stderr)
         return 1
+
+    # Also exercise parser CLI --verify --require-features directly
+    subprocess.run(
+        [
+            sys.executable,
+            str(Path(__file__).resolve().parent / "parser.py"),
+            str(TEST_DRAFT_DIR),
+            "--verify",
+            "--require-features",
+        ],
+        check=True,
+    )
 
     gen_summary = summarize_draft(TEST_DRAFT_DIR)
     print("[verify] Generated test draft PASSED:")

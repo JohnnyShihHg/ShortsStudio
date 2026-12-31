@@ -4,9 +4,13 @@
   "title": "Shorts Studio Voiceover v1",
   "type": "object",
   "additionalProperties": false,
-  "required": ["schema", "based_on", "audio", "alignment", "mismatches"],
+  "required": ["schema", "based_on", "alignment", "mismatches"],
   "properties": {
     "schema": { "const": "voiceover.v1" },
+    "mode": {
+      "enum": ["condense_original", "rewrite_narration"],
+      "default": "rewrite_narration"
+    },
     "based_on": {
       "type": "object",
       "additionalProperties": false,
@@ -16,19 +20,16 @@
       }
     },
     "audio": {
-      "type": "object",
-      "additionalProperties": false,
-      "required": ["root", "path", "duration_ms", "source"],
-      "properties": {
-        "root": { "type": "string", "minLength": 1 },
-        "path": {
-          "type": "string",
-          "minLength": 1,
-          "pattern": "^(?![A-Za-z]:)(?![\\\\/]).+$"
-        },
-        "duration_ms": { "type": "integer", "minimum": 1 },
-        "source": { "enum": ["import", "tts"] }
-      }
+      "anyOf": [
+        { "$ref": "#/$defs/voiceoverAudio" },
+        { "type": "null" }
+      ],
+      "default": null
+    },
+    "segments_imported": {
+      "type": "array",
+      "items": { "$ref": "#/$defs/voiceoverSegmentImport" },
+      "default": []
     },
     "alignment": {
       "type": "object",
@@ -63,6 +64,48 @@
           "kind": { "enum": ["missing", "misread", "low_confidence", "extra"] },
           "detail": { "type": "string" }
         }
+      }
+    }
+  },
+  "allOf": [
+    {
+      "if": {
+        "properties": { "mode": { "const": "condense_original" } },
+        "required": ["mode"]
+      },
+      "else": {
+        "required": ["audio"],
+        "properties": {
+          "audio": { "$ref": "#/$defs/voiceoverAudio" }
+        }
+      }
+    }
+  ],
+  "$defs": {
+    "relativePath": {
+      "type": "string",
+      "minLength": 1,
+      "pattern": "^(?![A-Za-z]:)(?![\\\\/])(?!.*(?:^|[\\\\/])\\.\\.(?:$|[\\\\/])).+$"
+    },
+    "voiceoverAudio": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["root", "path", "duration_ms", "source"],
+      "properties": {
+        "root": { "type": "string", "minLength": 1 },
+        "path": { "$ref": "#/$defs/relativePath" },
+        "duration_ms": { "type": "integer", "minimum": 1 },
+        "source": { "enum": ["import", "tts"] }
+      }
+    },
+    "voiceoverSegmentImport": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["path", "duration_ms", "order"],
+      "properties": {
+        "path": { "$ref": "#/$defs/relativePath" },
+        "duration_ms": { "type": "integer", "minimum": 1 },
+        "order": { "type": "integer", "minimum": 0 }
       }
     }
   }

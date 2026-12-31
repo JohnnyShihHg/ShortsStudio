@@ -1,19 +1,30 @@
 {
   "schema": "narration.v1",
+  "mode": "rewrite_narration",
+  "episode_part": 1,
   "based_on": {
     "script": "script/v1",
     "media_index": "idx_demo01"
   },
-  "target_ms": 40000,
+  "target_ms": 55000,
+  "max_ms": 180000,
   "voice": "first_person",
   "beats": [
     {
       "beat_id": "b1",
       "role": "hook",
       "lines": [
-        { "line_id": "n01", "text": "如果有一天" },
-        { "line_id": "n02", "text": "末班車停下" },
-        { "line_id": "n03", "text": "月台上只有一盞燈" }
+        { "line_id": "n01", "text": "如果有一天", "caption_text": null, "proposal": null },
+        {
+          "line_id": "n02",
+          "text": "末班車停下",
+          "proposal": { "text": "末班車突然停下", "reason": "加強突發感" }
+        },
+        {
+          "line_id": "n03",
+          "text": "月台上只有一盞燈",
+          "source_span": { "asset_id": "m1", "start_ms": 4200, "end_ms": 6000 }
+        }
       ],
       "picture_hint": "霧中閃爍的紙燈籠特寫",
       "script_items": ["I0101"],
@@ -32,6 +43,7 @@
       "hold_ms": 3000
     }
   ],
-  "estimated_ms": 36000,
+  "estimated_ms": 48000,
+  "split_suggestion": null,
   "ai_reason": "以懸念問句開場，停在燈籠飄近的瞬間，不揭露驛站真相"
 }

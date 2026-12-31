@@ -6,7 +6,7 @@
     "height": 1920,
     "fps": 30
   },
-  "target_ms": 40000,
+  "target_ms": 55000,
   "pacing": {
     "default": "standard",
     "presets": {
@@ -18,6 +18,7 @@
   "overlays": {
     "logo": {
       "file": "assets/demo_logo.png",
+      "enabled_default": true,
       "capcut": { "scale": 2.0, "x": -2200, "y": 1400 }
     }
   },
@@ -26,7 +27,19 @@
       "detect": "auto",
       "fallback": { "y": 0.8, "h": 0.12 },
       "treatment": "blur"
+    },
+    "burned_logo": {
+      "detect": "off",
+      "fallback": { "x": 0.78, "y": 0.02, "w": 0.2, "h": 0.1 },
+      "treatment": "none"
     }
+  },
+  "layout_defaults": {
+    "fit_blur_scale": 2.0,
+    "min_bg_scale": 3.1605,
+    "bg_blur_value": 0.5,
+    "sub_blur_value": 0.5,
+    "free_capcut_mode": true
   },
   "captions": {
     "font": "思源黑體 Bold",

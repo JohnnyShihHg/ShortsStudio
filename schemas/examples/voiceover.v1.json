@@ -1,5 +1,6 @@
 {
   "schema": "voiceover.v1",
+  "mode": "rewrite_narration",
   "based_on": {
     "narration": "narration/v1"
   },
@@ -9,6 +10,9 @@
     "duration_ms": 12000,
     "source": "import"
   },
+  "segments_imported": [
+    { "path": "audio/narration_v1.mp3", "duration_ms": 12000, "order": 0 }
+  ],
   "alignment": {
     "engine": "sherpa-onnx/paraformer-zh",
     "lines": [

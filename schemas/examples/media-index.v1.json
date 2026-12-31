@@ -1,0 +1,13 @@
+{
+  "schema": "media-index.v1",
+  "index_id": "idx_demo01",
+  "asset_id": "m1",
+  "fingerprint": "size:1024+head64k:deadbeef+tail64k:cafebabe",
+  "proxy_ready": true,
+  "proxy_path": "proxy/master_540p.mp4",
+  "lines_source": "srt",
+  "burned_sub_box": { "y": 0.8, "h": 0.12 },
+  "shot_count": 48,
+  "annotated_shot_count": 12,
+  "updated_at": "2026-12-31T08:00:00Z"
+}

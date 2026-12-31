@@ -4,13 +4,19 @@ from __future__ import annotations
 
 import json
 import re
-from pathlib import Path
+from pathlib import Path, PurePosixPath
 from typing import Annotated, Any, Literal
 
 import jsonschema
 import yaml
 from jsonschema import Draft202012Validator
-from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
+from pydantic import (
+    AfterValidator,
+    BaseModel,
+    ConfigDict,
+    Field,
+    model_validator,
+)
 
 SCHEMA_DIR = Path(__file__).resolve().parents[3] / "schemas"
 
@@ -22,8 +28,8 @@ SCHEMA_NAMES: tuple[str, ...] = (
     "timeline",
     "preferences",
     "workflow",
-    "stage-manifest",
     "series",
+    "media-index",
 )
 
 _ABS_PATH_RE = re.compile(r"^(?:[A-Za-z]:|[\\/])")
@@ -32,7 +38,13 @@ _ABS_PATH_RE = re.compile(r"^(?:[A-Za-z]:|[\\/])")
 def _validate_relative_path(value: str) -> str:
     if not value or _ABS_PATH_RE.match(value):
         raise ValueError(f"Path must be relative, got: {value!r}")
+    normalized = value.replace("\\", "/")
+    if ".." in PurePosixPath(normalized).parts:
+        raise ValueError(f"Path must not contain '..' traversal, got: {value!r}")
     return value
+
+
+RelativePath = Annotated[str, Field(min_length=1), AfterValidator(_validate_relative_path)]
 
 
 class _StrictModel(BaseModel):
@@ -43,17 +55,27 @@ class _ExtensibleModel(BaseModel):
     model_config = ConfigDict(extra="allow")
 
 
+# --- shared ---
+
+
+class BlurBox(_StrictModel):
+    y: float = Field(ge=0.0, le=1.0)
+    h: float = Field(gt=0.0, le=1.0)
+
+
+class NormalizedBox(_StrictModel):
+    x: float = Field(ge=0.0, le=1.0)
+    y: float = Field(ge=0.0, le=1.0)
+    w: float = Field(gt=0.0, le=1.0)
+    h: float = Field(gt=0.0, le=1.0)
+
+
 # --- project.v1 ---
 
 
 class RootRef(_StrictModel):
     root: str = Field(min_length=1)
-    path: str = Field(min_length=1)
-
-    @field_validator("path")
-    @classmethod
-    def check_relative_path(cls, value: str) -> str:
-        return _validate_relative_path(value)
+    path: RelativePath
 
 
 class WorkflowRef(_StrictModel):
@@ -77,7 +99,7 @@ class AssetProvenance(_StrictModel):
 class MediaAsset(_StrictModel):
     asset_id: str = Field(min_length=1)
     root: str = Field(min_length=1)
-    path: str = Field(min_length=1)
+    path: RelativePath
     kind: Literal["master", "external_video", "still", "audio"]
     origin: Literal["master", "external", "ai_generated"]
     fingerprint: str | None = None
@@ -87,20 +109,17 @@ class MediaAsset(_StrictModel):
     fps: float | None = Field(default=None, gt=0)
     provenance: AssetProvenance | None = None
 
-    @field_validator("path")
-    @classmethod
-    def check_relative_path(cls, value: str) -> str:
-        return _validate_relative_path(value)
-
 
 class StageState(_StrictModel):
-    state: Literal["pending", "active", "review", "done", "stale"]
+    state: Literal["pending", "active", "done", "stale"]
     artifact: str | None = None
 
 
 class SuggestedPrompt(_StrictModel):
-    video_en: str | None = None
+    image_prompt: str | None = None
+    veo_lite_prompt: str | None = None
     image_zh: str | None = None
+    video_en: str | None = None
 
 
 class AssetRequest(_StrictModel):
@@ -110,6 +129,7 @@ class AssetRequest(_StrictModel):
     duration_ms: int = Field(ge=1)
     aspect: Literal["9:16", "16:9", "1:1"]
     style: Literal["anime", "photoreal", "other"] | None = None
+    reference_frames: list[RelativePath] = Field(default_factory=list)
     suggested_prompt: SuggestedPrompt | None = None
     status: Literal["open", "fulfilled", "cancelled"]
 
@@ -126,6 +146,23 @@ class ProjectV1(_StrictModel):
     asset_requests: list[AssetRequest] | None = None
     created_by: str = Field(min_length=1)
     app_version: str = Field(min_length=1)
+
+
+# --- media-index.v1 ---
+
+
+class MediaIndexV1(_StrictModel):
+    schema_: Literal["media-index.v1"] = Field(alias="schema")
+    index_id: str = Field(min_length=1)
+    asset_id: str = Field(min_length=1)
+    fingerprint: str = Field(min_length=1)
+    proxy_ready: bool
+    proxy_path: RelativePath | None = None
+    lines_source: Literal["srt", "ocr", "asr", "none"]
+    burned_sub_box: BlurBox | None = None
+    shot_count: int = Field(ge=0)
+    annotated_shot_count: int = Field(ge=0)
+    updated_at: str = Field(min_length=1)
 
 
 # --- script.v1 ---
@@ -159,9 +196,34 @@ class ScriptV1(_StrictModel):
 # --- narration.v1 ---
 
 
+class SourceSpan(_StrictModel):
+    asset_id: str = Field(min_length=1)
+    start_ms: int = Field(ge=0)
+    end_ms: int = Field(ge=1)
+
+    @model_validator(mode="after")
+    def check_range(self) -> SourceSpan:
+        if self.end_ms <= self.start_ms:
+            raise ValueError(f"end_ms ({self.end_ms}) must be > start_ms ({self.start_ms})")
+        return self
+
+
+class LineProposal(_StrictModel):
+    text: str = Field(min_length=1)
+    reason: str | None = None
+
+
 class NarrationLine(_StrictModel):
     line_id: str = Field(min_length=1)
     text: str = Field(min_length=1)
+    caption_text: str | None = None
+    source_span: SourceSpan | None = None
+    proposal: LineProposal | None = None
+
+
+class BeatProposal(_StrictModel):
+    lines: list[NarrationLine] = Field(min_length=1)
+    reason: str | None = None
 
 
 class NarrationBeat(_StrictModel):
@@ -172,15 +234,28 @@ class NarrationBeat(_StrictModel):
     script_items: list[str] | None = None
     locked: bool = False
     hold_ms: int | None = Field(default=None, ge=0)
+    proposal: BeatProposal | None = None
+
+
+class SplitSuggestion(_StrictModel):
+    recommended: bool
+    reason: str
+    ep1_end_beat_id: str | None = Field(default=None, min_length=1)
+    estimated_ep1_ms: int | None = Field(default=None, ge=0)
+    estimated_ep2_ms: int | None = Field(default=None, ge=0)
 
 
 class NarrationV1(_StrictModel):
     schema_: Literal["narration.v1"] = Field(alias="schema")
+    mode: Literal["condense_original", "rewrite_narration"] = "rewrite_narration"
+    episode_part: int = Field(default=1, ge=1)
     based_on: dict[str, Any]
-    target_ms: int = Field(ge=1000)
+    target_ms: int = Field(default=55000, ge=1000)
+    max_ms: int = Field(default=180000, ge=45000)
     voice: Literal["first_person", "third_person", "narrator"]
     beats: list[NarrationBeat] = Field(min_length=1)
     estimated_ms: int = Field(ge=0)
+    split_suggestion: SplitSuggestion | None = None
     ai_reason: str | None = None
 
 
@@ -193,14 +268,15 @@ class VoiceoverBasedOn(_StrictModel):
 
 class VoiceoverAudio(_StrictModel):
     root: str = Field(min_length=1)
-    path: str = Field(min_length=1)
+    path: RelativePath
     duration_ms: int = Field(ge=1)
     source: Literal["import", "tts"]
 
-    @field_validator("path")
-    @classmethod
-    def check_relative_path(cls, value: str) -> str:
-        return _validate_relative_path(value)
+
+class VoiceoverSegmentImport(_StrictModel):
+    path: RelativePath
+    duration_ms: int = Field(ge=1)
+    order: int = Field(ge=0)
 
 
 class AlignedLine(_StrictModel):
@@ -229,10 +305,18 @@ class AlignmentMismatch(_StrictModel):
 
 class VoiceoverV1(_StrictModel):
     schema_: Literal["voiceover.v1"] = Field(alias="schema")
+    mode: Literal["condense_original", "rewrite_narration"] = "rewrite_narration"
     based_on: VoiceoverBasedOn
-    audio: VoiceoverAudio
+    audio: VoiceoverAudio | None = None
+    segments_imported: list[VoiceoverSegmentImport] = Field(default_factory=list)
     alignment: AlignmentInfo
     mismatches: list[AlignmentMismatch]
+
+    @model_validator(mode="after")
+    def check_audio_for_mode(self) -> VoiceoverV1:
+        if self.mode == "rewrite_narration" and self.audio is None:
+            raise ValueError("audio is required when mode is 'rewrite_narration'")
+        return self
 
 
 # --- timeline.v1 ---
@@ -268,37 +352,81 @@ class CropKey(_StrictModel):
     zoom: float = Field(gt=0.0)
 
 
-class PerShotCrop(_StrictModel):
+class CropShot(_StrictModel):
+    shot_id: str = Field(min_length=1)
     in_ms: int = Field(ge=0)
     out_ms: int = Field(ge=1)
+    layout: Literal["fill", "fit_blur", "fit_black"] | None = None
     cx: float = Field(ge=0.0, le=1.0)
     cy: float = Field(ge=0.0, le=1.0)
     zoom: float = Field(gt=0.0)
+    fit_zoom: float | None = Field(default=None, ge=1.0, le=3.5)
 
     @model_validator(mode="after")
-    def check_range(self) -> PerShotCrop:
+    def check_range(self) -> CropShot:
         if self.out_ms <= self.in_ms:
             raise ValueError(f"out_ms ({self.out_ms}) must be > in_ms ({self.in_ms})")
         return self
 
 
 class CropSpec(_StrictModel):
-    mode: Literal["center", "manual", "keyframes", "per_shot"]
+    mode: Literal["center", "manual", "keyframes", "shots"]
     cx: float | None = Field(default=None, ge=0.0, le=1.0)
     cy: float | None = Field(default=None, ge=0.0, le=1.0)
     zoom: float | None = Field(default=None, gt=0.0)
     keys: list[CropKey] | None = None
-    per_shot: list[PerShotCrop] | None = None
+    shots: list[CropShot] | None = None
 
-
-class BlurBox(_StrictModel):
-    y: float = Field(ge=0.0, le=1.0)
-    h: float = Field(gt=0.0, le=1.0)
+    @model_validator(mode="after")
+    def check_mode_fields(self) -> CropSpec:
+        if self.mode == "manual":
+            if self.cx is None or self.cy is None or self.zoom is None:
+                raise ValueError("CropSpec with mode='manual' requires cx, cy, and zoom")
+        elif self.mode == "keyframes":
+            if not self.keys:
+                raise ValueError("CropSpec with mode='keyframes' requires non-empty keys")
+            for idx in range(1, len(self.keys)):
+                if self.keys[idx].t < self.keys[idx - 1].t:
+                    raise ValueError(
+                        "CropSpec keyframes 't' values must be monotonically increasing"
+                    )
+        elif self.mode == "shots":
+            if not self.shots:
+                raise ValueError("CropSpec with mode='shots' requires non-empty shots")
+            for idx in range(1, len(self.shots)):
+                if self.shots[idx].in_ms != self.shots[idx - 1].out_ms:
+                    raise ValueError(
+                        f"CropSpec shots must be gapless: shot[{idx}].in_ms "
+                        f"({self.shots[idx].in_ms}) != shot[{idx - 1}].out_ms "
+                        f"({self.shots[idx - 1].out_ms})"
+                    )
+        return self
 
 
 class VideoFx(_StrictModel):
     sub_blur: Literal["auto", "off", "manual"]
     blur_box: BlurBox | None = None
+
+
+class ClipCandidate(_StrictModel):
+    asset_id: str = Field(min_length=1)
+    in_ms: int = Field(ge=0)
+    out_ms: int = Field(ge=1)
+    score: float
+    reason: str | None = None
+    tags: dict[str, str] = Field(default_factory=dict)
+
+    @model_validator(mode="after")
+    def check_range(self) -> ClipCandidate:
+        if self.out_ms <= self.in_ms:
+            raise ValueError(f"out_ms ({self.out_ms}) must be > in_ms ({self.in_ms})")
+        return self
+
+
+class ClipProposal(_StrictModel):
+    src: MediaRangeSrc
+    layout: str | None = None
+    reason: str | None = None
 
 
 class VideoClip(_StrictModel):
@@ -307,8 +435,12 @@ class VideoClip(_StrictModel):
     covers: list[str] | None = None
     at_ms: int | None = Field(default=None, ge=0)
     src: MediaRangeSrc
+    speed: float = Field(default=1.0, gt=0.0, le=4.0)
     layout: Literal["fill", "fit_blur", "fit_black"]
+    fit_zoom: float | None = Field(default=None, ge=1.0, le=3.5)
     crop: CropSpec
+    candidates: list[ClipCandidate] = Field(default_factory=list)
+    proposal: ClipProposal | None = None
     fx: VideoFx
     locked: bool
     by: Literal["ai", "user", "system"]
@@ -327,6 +459,8 @@ class AudioClip(_StrictModel):
     at_ms: int = Field(ge=0)
     gain_db: float | None = None
     duck_under: str | None = None
+    fade_in_ms: int = Field(default=0, ge=0)
+    fade_out_ms: int = Field(default=0, ge=0)
 
 
 class CaptionTrackRef(_StrictModel):
@@ -361,6 +495,27 @@ class TimelineV1(_StrictModel):
     tracks: TimelineTracks
     links: list[ClipLink] | None = None
     ui: TimelineUiState
+
+    @model_validator(mode="after")
+    def check_track_invariants(self) -> TimelineV1:
+        for clip in self.tracks.V1:
+            if clip.crop.mode == "shots":
+                shots = clip.crop.shots
+                assert shots  # guaranteed by CropSpec validator
+                if shots[0].in_ms != clip.src.in_ms:
+                    raise ValueError(
+                        f"V1 clip {clip.clip_id}: shots[0].in_ms ({shots[0].in_ms}) "
+                        f"must equal src.in_ms ({clip.src.in_ms})"
+                    )
+                if shots[-1].out_ms != clip.src.out_ms:
+                    raise ValueError(
+                        f"V1 clip {clip.clip_id}: shots[-1].out_ms ({shots[-1].out_ms}) "
+                        f"must equal src.out_ms ({clip.src.out_ms})"
+                    )
+        for clip in self.tracks.V2:
+            if clip.at_ms is None:
+                raise ValueError(f"V2 clip {clip.clip_id} must define at_ms")
+        return self
 
 
 # --- preferences.v1 ---
@@ -416,10 +571,14 @@ class PreferencesV1(_StrictModel):
 
 class WorkflowParams(_ExtensibleModel):
     target_ms: int = Field(ge=1000)
+    max_ms: int = Field(default=180000, ge=45000)
     tolerance_ms: int = Field(ge=0)
     taxonomy: str = Field(min_length=1)
     narration_skill: str = Field(min_length=1)
     pacing: Literal["fast", "standard", "relaxed"]
+    outputs: list[Literal["capcut_draft", "video_9x16", "srt"]] = Field(
+        default_factory=lambda: ["capcut_draft", "video_9x16", "srt"]
+    )
 
 
 class BackgroundStage(_StrictModel):
@@ -430,8 +589,14 @@ class WorkflowStageDef(_StrictModel):
     id: str = Field(min_length=1)
     stage: str = Field(min_length=1)
     owner: Literal["human", "ai", "human_with_ai", "system"]
-    gate: Literal["none", "review", "approve"]
+    gate: Literal["none", "review", "approve"] = "none"
     params: dict[str, Any] | None = None
+
+
+class WorkflowButton(_StrictModel):
+    id: str = Field(min_length=1)
+    label: str = Field(min_length=1)
+    prompt: str = Field(min_length=1)
 
 
 class WorkflowV1(_StrictModel):
@@ -441,29 +606,8 @@ class WorkflowV1(_StrictModel):
     series: str = Field(min_length=1)
     params: WorkflowParams
     background: list[BackgroundStage] | None = None
-    stages: list[WorkflowStageDef] = Field(min_length=1)
-
-
-# --- stage-manifest.v1 ---
-
-
-class StageButton(_StrictModel):
-    id: str = Field(min_length=1)
-    label: str = Field(min_length=1)
-    prompt: str = Field(min_length=1)
-
-
-class StageManifestV1(_StrictModel):
-    id: str = Field(min_length=1)
-    version: Literal[1]
-    inputs: list[str]
-    optional_inputs: list[str]
-    outputs: list[str]
-    owner_kinds: list[Literal["human", "ai", "human_with_ai", "system"]] = Field(min_length=1)
-    view: str | None
-    tools: list[str]
-    skills: list[str]
-    buttons: list[StageButton]
+    stages: list[WorkflowStageDef] | None = None
+    buttons: dict[str, list[WorkflowButton]] = Field(default_factory=dict)
 
 
 # --- series.v1 ---
@@ -493,6 +637,7 @@ class CapcutTransform(_StrictModel):
 
 class LogoOverlay(_StrictModel):
     file: str | None
+    enabled_default: bool = True
     capcut: CapcutTransform
 
 
@@ -506,8 +651,23 @@ class BurnedSubMask(_StrictModel):
     treatment: Literal["blur", "mask", "none"]
 
 
+class BurnedLogoMask(_StrictModel):
+    detect: Literal["auto", "fixed", "off"]
+    fallback: NormalizedBox
+    treatment: Literal["blur", "mask", "none"]
+
+
 class SeriesSourceMasks(_StrictModel):
     burned_sub: BurnedSubMask
+    burned_logo: BurnedLogoMask | None = None
+
+
+class LayoutDefaults(_StrictModel):
+    fit_blur_scale: float = Field(default=2.0, ge=1.0, le=3.5)
+    min_bg_scale: float = Field(default=3.1605, gt=0.0)
+    bg_blur_value: float = Field(default=0.5, ge=0.0, le=1.0)
+    sub_blur_value: float = Field(default=0.5, ge=0.0, le=1.0)
+    free_capcut_mode: bool = True
 
 
 class CapcutPosition(_StrictModel):
@@ -539,10 +699,11 @@ class SeriesV1(_StrictModel):
     id: str = Field(min_length=1)
     version: Literal[1]
     canvas: CanvasFormat
-    target_ms: int = Field(ge=1000)
+    target_ms: int = Field(default=55000, ge=1000)
     pacing: SeriesPacing
     overlays: SeriesOverlays
     source_masks: SeriesSourceMasks
+    layout_defaults: LayoutDefaults = Field(default_factory=LayoutDefaults)
     captions: SeriesCaptions
     end_card: SeriesEndCard
     audio: SeriesAudio
@@ -556,8 +717,8 @@ MODEL_MAP: dict[tuple[str, int], type[BaseModel]] = {
     ("timeline", 1): TimelineV1,
     ("preferences", 1): PreferencesV1,
     ("workflow", 1): WorkflowV1,
-    ("stage-manifest", 1): StageManifestV1,
     ("series", 1): SeriesV1,
+    ("media-index", 1): MediaIndexV1,
 }
 
 

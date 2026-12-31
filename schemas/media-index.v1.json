@@ -1,0 +1,59 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://shorts-studio.local/schemas/media-index.v1.json",
+  "title": "Shorts Studio Media Index v1",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema",
+    "index_id",
+    "asset_id",
+    "fingerprint",
+    "proxy_ready",
+    "proxy_path",
+    "lines_source",
+    "burned_sub_box",
+    "shot_count",
+    "annotated_shot_count",
+    "updated_at"
+  ],
+  "properties": {
+    "schema": { "const": "media-index.v1" },
+    "index_id": { "type": "string", "minLength": 1 },
+    "asset_id": { "type": "string", "minLength": 1 },
+    "fingerprint": { "type": "string", "minLength": 1 },
+    "proxy_ready": { "type": "boolean" },
+    "proxy_path": {
+      "anyOf": [
+        { "$ref": "#/$defs/relativePath" },
+        { "type": "null" }
+      ]
+    },
+    "lines_source": { "enum": ["srt", "ocr", "asr", "none"] },
+    "burned_sub_box": {
+      "anyOf": [
+        { "$ref": "#/$defs/blurBox" },
+        { "type": "null" }
+      ]
+    },
+    "shot_count": { "type": "integer", "minimum": 0 },
+    "annotated_shot_count": { "type": "integer", "minimum": 0 },
+    "updated_at": { "type": "string", "minLength": 1 }
+  },
+  "$defs": {
+    "relativePath": {
+      "type": "string",
+      "minLength": 1,
+      "pattern": "^(?![A-Za-z]:)(?![\\\\/])(?!.*(?:^|[\\\\/])\\.\\.(?:$|[\\\\/])).+$"
+    },
+    "blurBox": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["y", "h"],
+      "properties": {
+        "y": { "type": "number", "minimum": 0, "maximum": 1 },
+        "h": { "type": "number", "exclusiveMinimum": 0, "maximum": 1 }
+      }
+    }
+  }
+}

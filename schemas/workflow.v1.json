@@ -4,7 +4,7 @@
   "title": "Shorts Studio Workflow v1",
   "type": "object",
   "additionalProperties": false,
-  "required": ["id", "name", "schema", "series", "params", "stages"],
+  "required": ["id", "name", "schema", "series", "params"],
   "properties": {
     "id": { "type": "string", "minLength": 1 },
     "name": { "type": "string", "minLength": 1 },
@@ -16,14 +16,20 @@
       "required": ["target_ms", "tolerance_ms", "taxonomy", "narration_skill", "pacing"],
       "properties": {
         "target_ms": { "type": "integer", "minimum": 1000 },
+        "max_ms": { "type": "integer", "minimum": 45000, "default": 180000 },
         "tolerance_ms": { "type": "integer", "minimum": 0 },
         "taxonomy": { "type": "string", "minLength": 1 },
         "narration_skill": { "type": "string", "minLength": 1 },
-        "pacing": { "enum": ["fast", "standard", "relaxed"] }
+        "pacing": { "enum": ["fast", "standard", "relaxed"] },
+        "outputs": {
+          "type": "array",
+          "items": { "enum": ["capcut_draft", "video_9x16", "srt"] },
+          "default": ["capcut_draft", "video_9x16", "srt"]
+        }
       }
     },
     "background": {
-      "type": "array",
+      "type": ["array", "null"],
       "items": {
         "type": "object",
         "additionalProperties": false,
@@ -34,20 +40,36 @@
       }
     },
     "stages": {
-      "type": "array",
-      "minItems": 1,
+      "type": ["array", "null"],
       "items": {
         "type": "object",
         "additionalProperties": false,
-        "required": ["id", "stage", "owner", "gate"],
+        "required": ["id", "stage", "owner"],
         "properties": {
           "id": { "type": "string", "minLength": 1 },
           "stage": { "type": "string", "minLength": 1 },
           "owner": { "enum": ["human", "ai", "human_with_ai", "system"] },
-          "gate": { "enum": ["none", "review", "approve"] },
-          "params": { "type": "object" }
+          "gate": { "enum": ["none", "review", "approve"], "default": "none" },
+          "params": { "type": ["object", "null"] }
         }
       }
+    },
+    "buttons": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "array",
+        "items": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["id", "label", "prompt"],
+          "properties": {
+            "id": { "type": "string", "minLength": 1 },
+            "label": { "type": "string", "minLength": 1 },
+            "prompt": { "type": "string", "minLength": 1 }
+          }
+        }
+      },
+      "default": {}
     }
   }
 }

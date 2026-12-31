@@ -1,0 +1,300 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>P0-02 雙緩衝預覽與低解析 Canvas 模糊原型</title>
+  <style>
+    :root {
+      --paper: #F4EEE3;
+      --paper-2: #EBE3D4;
+      --ink: #16130F;
+      --muted: #5B544B;
+      --accent: #C8281E;
+      --gold: #B8893B;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      background: var(--paper);
+      color: var(--ink);
+      font-family: "Noto Sans TC", "Microsoft JhengHei", sans-serif;
+      display: grid;
+      grid-template-columns: 1fr 340px;
+      gap: 24px;
+      min-height: 100vh;
+      padding: 24px 32px;
+    }
+    .stage-wrap {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 14px;
+    }
+    .poster-frame {
+      position: relative;
+      width: 360px;
+      height: 640px;
+      background: #0e0c0a;
+      overflow: hidden;
+      box-shadow: 0 22px 48px rgba(22, 19, 15, 0.28);
+    }
+    /* Low-res canvas background for fit_blur (no CSS filter-over-video) */
+    #bg-blur-canvas {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      z-index: 1;
+      opacity: 0;
+      pointer-events: none;
+    }
+    .poster-frame.mode-fit-blur #bg-blur-canvas {
+      opacity: 1;
+    }
+    .video-buf {
+      position: absolute;
+      left: 50%;
+      top: 50%;
+      transform: translate(-50%, -50%);
+      height: 100%;
+      width: auto;
+      z-index: 2;
+      opacity: 0;
+      transition: opacity 0.04s linear;
+    }
+    .video-buf.active {
+      opacity: 1;
+      z-index: 3;
+    }
+    .poster-frame.mode-fit-blur .video-buf {
+      width: 100%;
+      height: auto;
+      transform: translate(-50%, -50%) scale(1.12);
+    }
+    /* Low-res canvas simulating burned-in subtitle blur mask */
+    #sub-blur-canvas {
+      position: absolute;
+      left: 0;
+      width: 100%;
+      bottom: 8%;
+      height: 12%;
+      z-index: 4;
+      pointer-events: none;
+    }
+    .new-caption {
+      position: absolute;
+      left: 8%;
+      right: 8%;
+      bottom: 10%;
+      z-index: 5;
+      text-align: center;
+      color: #fff;
+      font-weight: 700;
+      font-size: 20px;
+      text-shadow: 0 2px 6px rgba(0, 0, 0, 0.9);
+      pointer-events: none;
+    }
+    .controls {
+      width: 360px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      font-size: 13px;
+    }
+    button {
+      background: var(--ink);
+      color: var(--paper);
+      border: 0;
+      padding: 8px 16px;
+      cursor: pointer;
+      font-family: inherit;
+    }
+    button.primary { background: var(--accent); }
+    aside {
+      background: var(--paper-2);
+      padding: 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+    h1 {
+      margin: 0;
+      font-size: 22px;
+      letter-spacing: 0.08em;
+    }
+    .meta {
+      font-family: Consolas, monospace;
+      font-size: 12px;
+      color: var(--muted);
+      line-height: 1.6;
+    }
+  </style>
+</head>
+<body>
+  <main class="stage-wrap">
+    <div id="poster-frame" class="poster-frame mode-fill">
+      <canvas id="bg-blur-canvas" width="90" height="160"></canvas>
+      <video id="video-a" class="video-buf active" muted playsinline preload="auto"></video>
+      <video id="video-b" class="video-buf" muted playsinline preload="auto"></video>
+      <canvas id="sub-blur-canvas" width="160" height="32"></canvas>
+      <div id="new-caption" class="new-caption">夜深了，電話突然響起。</div>
+    </div>
+    <div class="controls">
+      <button id="btn-play" class="primary" type="button">播放／暫停</button>
+      <button id="btn-layout" type="button">切換：半放大補底 (fit_blur)</button>
+      <span id="clock-readout" class="meta">0.00s</span>
+    </div>
+  </main>
+
+  <aside>
+    <h1>雙緩衝預覽原型</h1>
+    <div class="meta" id="diag">
+      - 雙 &lt;video&gt; 緩衝交替預載（無黑屏切鏡）<br />
+      - Web Audio API AudioContext 主時鐘<br />
+      - 低解析 &lt;canvas&gt; 模糊模擬（禁用 CSS 濾鏡覆蓋）<br />
+      - HTTP 206 Range 串流支援
+    </div>
+    <div class="meta" id="clip-status">Clip #0 (0.0s - 3.0s)</div>
+  </aside>
+
+  <script>
+    (function () {
+      const params = new URLSearchParams(window.location.search);
+      const token = params.get("token") || "";
+      const mediaUrl = "/media/master" + (token ? "?token=" + encodeURIComponent(token) : "");
+
+      const clips = [
+        { id: 0, inMs: 0, outMs: 3000, layout: "fill", caption: "夜深了，電話突然響起。" },
+        { id: 1, inMs: 3000, outMs: 6000, layout: "fit_blur", caption: "雙人對峙畫面自動半放大補底。" },
+        { id: 2, inMs: 6000, outMs: 9000, layout: "fill", caption: "無黑屏雙緩衝切換完成。" }
+      ];
+
+      const frameEl = document.getElementById("poster-frame");
+      const videoA = document.getElementById("video-a");
+      const videoB = document.getElementById("video-b");
+      const bgCanvas = document.getElementById("bg-blur-canvas");
+      const subCanvas = document.getElementById("sub-blur-canvas");
+      const bgCtx = bgCanvas.getContext("2d");
+      const subCtx = subCanvas.getContext("2d");
+      const captionEl = document.getElementById("new-caption");
+      const clockEl = document.getElementById("clock-readout");
+      const clipStatusEl = document.getElementById("clip-status");
+      const playBtn = document.getElementById("btn-play");
+      const layoutBtn = document.getElementById("btn-layout");
+
+      videoA.src = mediaUrl;
+      videoB.src = mediaUrl;
+
+      const AudioCtx = window.AudioContext || window.webkitAudioContext;
+      let audioCtx = null;
+      let playing = false;
+      let timelineMs = 0;
+      let lastAudioTime = 0;
+      let activeIndex = 0;
+      let activeBuffer = "A";
+      let forceFitBlur = false;
+
+      function currentVideos() {
+        return activeBuffer === "A"
+          ? { current: videoA, standby: videoB }
+          : { current: videoB, standby: videoA };
+      }
+
+      function applyLayout(clip) {
+        const mode = forceFitBlur ? "fit_blur" : clip.layout;
+        frameEl.className = "poster-frame " + (mode === "fit_blur" ? "mode-fit-blur" : "mode-fill");
+        captionEl.textContent = clip.caption;
+        clipStatusEl.textContent =
+          "Clip #" + clip.id + " (" + (clip.inMs / 1000).toFixed(1) + "s-" + (clip.outMs / 1000).toFixed(1) + "s) · " + mode;
+      }
+
+      function preloadStandby(nextIdx) {
+        if (nextIdx >= clips.length) return;
+        const { standby } = currentVideos();
+        const targetSec = clips[nextIdx].inMs / 1000;
+        if (Math.abs(standby.currentTime - targetSec) > 0.15) {
+          standby.currentTime = targetSec;
+        }
+      }
+
+      function swapToClip(nextIdx) {
+        const { current, standby } = currentVideos();
+        activeBuffer = activeBuffer === "A" ? "B" : "A";
+        activeIndex = nextIdx;
+        standby.classList.add("active");
+        current.classList.remove("active");
+        if (playing) {
+          standby.play().catch(function () {});
+          current.pause();
+        }
+        applyLayout(clips[nextIdx]);
+        preloadStandby(nextIdx + 1);
+      }
+
+      function renderBlurCanvases(videoEl) {
+        if (videoEl.readyState < 2) return;
+        bgCtx.save();
+        bgCtx.filter = "blur(6px)";
+        bgCtx.drawImage(videoEl, 0, 0, bgCanvas.width, bgCanvas.height);
+        bgCtx.restore();
+
+        const sy = Math.floor(videoEl.videoHeight * 0.8);
+        const sh = Math.max(1, Math.floor(videoEl.videoHeight * 0.12));
+        subCtx.save();
+        subCtx.filter = "blur(5px)";
+        subCtx.drawImage(videoEl, 0, sy, videoEl.videoWidth, sh, 0, 0, subCanvas.width, subCanvas.height);
+        subCtx.restore();
+      }
+
+      function tick() {
+        const { current } = currentVideos();
+        if (playing && audioCtx) {
+          const now = audioCtx.currentTime;
+          timelineMs += (now - lastAudioTime) * 1000;
+          lastAudioTime = now;
+          const totalMs = clips[clips.length - 1].outMs;
+          if (timelineMs >= totalMs) {
+            timelineMs = 0;
+            swapToClip(0);
+          } else if (timelineMs >= clips[activeIndex].outMs && activeIndex + 1 < clips.length) {
+            swapToClip(activeIndex + 1);
+          }
+        }
+        clockEl.textContent = (timelineMs / 1000).toFixed(2) + "s";
+        renderBlurCanvases(current);
+        requestAnimationFrame(tick);
+      }
+
+      playBtn.addEventListener("click", function () {
+        if (!audioCtx && AudioCtx) {
+          audioCtx = new AudioCtx();
+        }
+        if (audioCtx && audioCtx.state === "suspended") {
+          audioCtx.resume();
+        }
+        playing = !playing;
+        const { current } = currentVideos();
+        if (playing) {
+          lastAudioTime = audioCtx ? audioCtx.currentTime : performance.now() / 1000;
+          current.play().catch(function () {});
+          preloadStandby(activeIndex + 1);
+        } else {
+          current.pause();
+        }
+      });
+
+      layoutBtn.addEventListener("click", function () {
+        forceFitBlur = !forceFitBlur;
+        layoutBtn.textContent = forceFitBlur ? "切換：直出滿版 (fill)" : "切換：半放大補底 (fit_blur)";
+        applyLayout(clips[activeIndex]);
+      });
+
+      applyLayout(clips[0]);
+      requestAnimationFrame(tick);
+    })();
+  </script>
+</body>
+</html>

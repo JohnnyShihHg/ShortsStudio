@@ -18,7 +18,7 @@
       "path": "masters/midnight_lantern_ep1.mp4",
       "kind": "master",
       "origin": "master",
-      "fingerprint": "1024+1700000000+deadbeef",
+      "fingerprint": "size:1024+head64k:deadbeef+tail64k:cafebabe",
       "duration_ms": 180000,
       "width": 1920,
       "height": 1080,
@@ -34,8 +34,7 @@
   "stages": {
     "narrate": { "state": "done", "artifact": "narration/v1" },
     "voice": { "state": "done", "artifact": "voiceover/v1" },
-    "storyboard": { "state": "done", "artifact": "timeline/v1" },
-    "arrange": { "state": "active", "artifact": null },
+    "arrange": { "state": "active", "artifact": "timeline/v1" },
     "deliver": { "state": "pending", "artifact": null }
   },
   "asset_requests": [
@@ -46,9 +45,14 @@
       "duration_ms": 3000,
       "aspect": "9:16",
       "style": "anime",
+      "reference_frames": [
+        "exports/missing_shots/req_01/ref_01.png"
+      ],
       "suggested_prompt": {
-        "video_en": "Vertical 9:16 anime close-up of a weathered paper lantern flickering in dense night fog",
-        "image_zh": "直式 9:16 動畫風格特寫，起霧夜晚中微弱閃爍的舊紙燈籠"
+        "image_prompt": "Vertical 9:16 atmospheric anime frame of a weathered paper lantern glowing softly in dense night fog, matching warm amber rim light",
+        "veo_lite_prompt": "Slow dolly forward toward the flickering paper lantern swaying gently in drifting fog, subtle light shimmer",
+        "image_zh": "直式 9:16 動畫風格特寫，起霧夜晚中微弱閃爍的舊紙燈籠",
+        "video_en": "Vertical 9:16 anime close-up of a weathered paper lantern flickering in dense night fog"
       },
       "status": "open"
     }

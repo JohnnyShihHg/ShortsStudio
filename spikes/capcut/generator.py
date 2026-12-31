@@ -1,15 +1,21 @@
-"""Template-based CapCut Desktop 9.9 draft generator (P0-07a).
+"""Template-based CapCut Desktop 6.0-10.0 Free-Edition draft generator (P0-07c).
 
 Reads the anonymized skeleton from `templates/capcut/cc-9.9/` and emits a
-complete CapCut draft directory with:
+complete CapCut Free Edition (6.0-10.0) compliant draft directory with:
 - Frame-aligned microsecond timestamps (`(n * 1_000_000) // fps`)
-- Seamless adjacent V1 segments (`fill` with clamped `cx/cy/zoom`, or `fit_blur`
-  using `canvas_blur`)
-- Burned-in subtitle blur overlay track (video copy + blur effect + mirror mask)
-- A1 voiceover audio track
-- A2 BGM audio track auto-trimmed to draft duration with optional fade-out
+- Seamless adjacent tracks[0] (`flag: 0`) main track: `fill` segments with
+  clamped `cx/cy/zoom`, and `fit_blur` full-bleed background (`scale >= 3.1605`
+  + free basic blur `enable_mask: false`, NO `canvas_blur`)
+- `fit_blur_fg` (`flag: 2`) immediately above `tracks[0]` holding centered
+  half-zoom foreground (`scale ~= 2.0`, configurable `1.6..2.4`, NO `scale == 1.0`)
+- `sub_blur_overlay` (`flag: 2`) above both `tracks[0]` and `fit_blur_fg`,
+  holding duplicated video segment + free basic blur (`7399464929830423813`,
+  `enable_mask: false`) + segment-level `common_mask` (`7374021024985125377`)
+  matching `fill` vs `fit_blur` geometry
+- A1 voiceover audio track and A2 BGM audio track auto-trimmed with fade-out
 - T subtitle track styled per `Shorts-設定.txt`
-- Independent top-level logo track spanning full duration
+- Independent top-level logo track (`flag: 2, attribute: 4`) spanning full duration
+- Dynamic `draft_meta_info.json` `draft_root_path` / `draft_fold_path`
 - Byte-identical root & `Timelines/<id>/draft_content.json` plus companion files
 """
 
@@ -18,6 +24,7 @@ from __future__ import annotations
 import argparse
 import copy
 import hashlib
+import io
 import json
 import math
 import shutil
@@ -27,12 +34,15 @@ import uuid
 from pathlib import Path
 from typing import Any
 
-if hasattr(sys.stdout, "reconfigure"):
+if isinstance(sys.stdout, io.TextIOWrapper):
     sys.stdout.reconfigure(encoding="utf-8")
-if hasattr(sys.stderr, "reconfigure"):
+if isinstance(sys.stderr, io.TextIOWrapper):
     sys.stderr.reconfigure(encoding="utf-8")
 
 FILL_SCALE_16_9_IN_9_16 = (16.0 / 9.0) ** 2  # 256 / 81 ~= 3.160493827
+DEFAULT_FIT_BLUR_SCALE = 2.0
+FIT_BLUR_SCALE_MIN = 1.6
+FIT_BLUR_SCALE_MAX = 2.4
 
 
 def new_uuid() -> str:
@@ -91,6 +101,37 @@ def compute_fill_transform(
     return scale, tx, ty
 
 
+def clamp_fit_blur_scale(raw_scale: float | None) -> float:
+    """Clamp half-zoom scale for `fit_blur` foreground into [1.6, 2.4]."""
+    val = DEFAULT_FIT_BLUR_SCALE if raw_scale is None else float(raw_scale)
+    return max(FIT_BLUR_SCALE_MIN, min(FIT_BLUR_SCALE_MAX, val))
+
+
+def default_sub_blur_mask_config(
+    layout: str, fit_scale: float = DEFAULT_FIT_BLUR_SCALE
+) -> dict[str, Any]:
+    """Return `common_mask.config` matching foreground `fill` vs `fit_blur` geometry."""
+    if layout == "fit_blur":
+        ratio = fit_scale / FILL_SCALE_16_9_IN_9_16
+        center_y = round(-0.78 * ratio, 4)
+        height = 0.14
+    else:
+        center_y = -0.78
+        height = 0.18
+    return {
+        "width": 0.5,
+        "height": height,
+        "centerX": 0.0,
+        "centerY": center_y,
+        "rotation": 0.0,
+        "feather": 0.2,
+        "expansion": 0.0,
+        "roundCorner": 0.0,
+        "invert": False,
+        "aspectRatio": 1.0,
+    }
+
+
 def format_media_path(raw: str) -> str:
     """Normalize local or UNC paths to CapCut forward-slash style."""
     if raw.startswith("##_draftpath_placeholder_"):
@@ -103,11 +144,9 @@ def generate_draft(
     template_dir: Path,
     out_dir: Path,
     embed_media: bool = False,
-    capcut_root_hint: str = (
-        "C:/Users/<user>/AppData/Local/CapCut/User Data/Projects/com.lveditor.draft"
-    ),
+    capcut_root_hint: str | None = None,
 ) -> Path:
-    """Build a CapCut draft directory from a JSON spec."""
+    """Build a CapCut Free Edition (6.0-10.0) compliant draft directory from a JSON spec."""
     snippets = json.loads((template_dir / "snippets.json").read_text(encoding="utf-8"))
     dc = json.loads((template_dir / "draft_content.json").read_text(encoding="utf-8"))
     dm = json.loads((template_dir / "draft_meta_info.json").read_text(encoding="utf-8"))
@@ -130,6 +169,7 @@ def generate_draft(
     if out_dir.exists():
         shutil.rmtree(out_dir)
     out_dir.mkdir(parents=True, exist_ok=True)
+    resolved_out = out_dir.resolve()
     media_embed_dir = out_dir / "Resources" / "media"
     embedded_map: dict[str, str] = {}
 
@@ -197,14 +237,23 @@ def generate_draft(
             except OSError:
                 pass
 
+    def make_blur_effect(blur_value: float = 0.5) -> dict[str, Any]:
+        ve = copy.deepcopy(snippets["blur_video_effect"])
+        ve["id"] = new_uuid()
+        # Free-edition hard rule: never enable effect-level VIP mask
+        ve["enable_mask"] = False
+        if ve.get("adjust_params"):
+            ve["adjust_params"][0]["value"] = float(blur_value)
+        return ve
+
     def make_video_bundle(
         src_path: str,
         duration_us: int,
         width: int,
         height: int,
         mat_type: str = "video",
-        canvas_blur: bool = False,
         blur_value: float = 0.5,
+        add_blur_effect: bool = False,
         add_blur_mask: bool = False,
         mask_cfg: dict[str, Any] | None = None,
     ) -> tuple[str, list[str]]:
@@ -239,10 +288,9 @@ def generate_draft(
         phi["id"] = new_uuid()
         mats["placeholder_infos"].append(phi)
 
-        cv = copy.deepcopy(snippets["canvas_blur" if canvas_blur else "canvas_color"])
+        # Always use canvas_color (never canvas_blur) for Free Edition 6.0-10.0 parity
+        cv = copy.deepcopy(snippets["canvas_color"])
         cv["id"] = new_uuid()
-        if canvas_blur:
-            cv["blur"] = float(blur_value)
         mats["canvases"].append(cv)
 
         anim = copy.deepcopy(snippets["material_animation"])
@@ -263,25 +311,30 @@ def generate_draft(
 
         refs = [spd["id"], phi["id"], cv["id"], anim["id"], scm["id"], mc["id"], vs["id"]]
 
-        if add_blur_mask:
-            ve = copy.deepcopy(snippets["blur_video_effect"])
-            ve["id"] = new_uuid()
-            ve["enable_mask"] = True
+        if add_blur_effect or add_blur_mask:
+            ve = make_blur_effect(blur_value=blur_value)
             mats["video_effects"].append(ve)
+            refs.append(ve["id"])
 
+        if add_blur_mask:
             cm = copy.deepcopy(snippets["mirror_mask"])
             cm["id"] = new_uuid()
             cm["constant_material_id"] = new_uuid()
             if mask_cfg:
                 cm["config"].update(mask_cfg)
             mats["common_mask"].append(cm)
-            refs.extend([ve["id"], cm["id"]])
+            refs.append(cm["id"])
 
         return vm["id"], refs
 
-    # Track 0: V1 main track + Track 1: subtitle blur overlay track
+    # Track 0: V1 main track (flag=0, 100% gapless)
+    # Track 1 (when fit_blur used): fit_blur_fg (flag=2)
+    # Track above both: sub_blur_overlay (flag=2)
     v1_track = copy.deepcopy(snippets["video_track"])
     v1_track["id"] = new_uuid()
+    fit_blur_fg_track = copy.deepcopy(snippets["video_track"])
+    fit_blur_fg_track["id"] = new_uuid()
+    fit_blur_fg_track["flag"] = 2
     blur_track = copy.deepcopy(snippets["video_track"])
     blur_track["id"] = new_uuid()
     blur_track["flag"] = 2
@@ -304,9 +357,64 @@ def generate_draft(
         cur_frame += dur_f
 
         layout = str(clip.get("layout", "fill"))
+        fit_scale = clamp_fit_blur_scale(clip.get("fit_scale", clip.get("fit_zoom")))
+
         if layout == "fit_blur":
-            scale, tx, ty = 1.0, 0.0, 0.0
-            use_canvas_blur = True
+            # Bottom full-bleed background on tracks[0] with free basic blur
+            bg_scale, bg_tx, bg_ty = compute_fill_transform(
+                cx=0.5,
+                cy=0.5,
+                zoom=1.0,
+                src_w=src_w,
+                src_h=src_h,
+                canvas_w=canvas_w,
+                canvas_h=canvas_h,
+            )
+            bg_mat_id, bg_refs = make_video_bundle(
+                src_path=src_path,
+                duration_us=max(src_dur_us, src_start_us + dur_us),
+                width=src_w,
+                height=src_h,
+                mat_type="video",
+                blur_value=float(clip.get("bg_blur", 0.5)),
+                add_blur_effect=True,
+                add_blur_mask=False,
+            )
+            bg_seg = copy.deepcopy(snippets["video_segment"])
+            bg_seg["id"] = new_uuid()
+            bg_seg["material_id"] = bg_mat_id
+            bg_seg["extra_material_refs"] = bg_refs
+            bg_seg["source_timerange"] = {"start": src_start_us, "duration": dur_us}
+            bg_seg["target_timerange"] = {"start": tgt_start_us, "duration": dur_us}
+            bg_seg["volume"] = 0.0
+            bg_seg["clip"]["scale"] = {"x": bg_scale, "y": bg_scale}
+            bg_seg["clip"]["transform"] = {"x": bg_tx, "y": bg_ty}
+            bg_seg["render_index"] = 0
+            bg_seg["track_render_index"] = 0
+            v1_track["segments"].append(bg_seg)
+
+            # Half-zoom centered foreground on fit_blur_fg track immediately above tracks[0]
+            fg_mat_id, fg_refs = make_video_bundle(
+                src_path=src_path,
+                duration_us=max(src_dur_us, src_start_us + dur_us),
+                width=src_w,
+                height=src_h,
+                mat_type="video",
+                add_blur_effect=False,
+                add_blur_mask=False,
+            )
+            fg_seg = copy.deepcopy(snippets["video_segment"])
+            fg_seg["id"] = new_uuid()
+            fg_seg["material_id"] = fg_mat_id
+            fg_seg["extra_material_refs"] = fg_refs
+            fg_seg["source_timerange"] = {"start": src_start_us, "duration": dur_us}
+            fg_seg["target_timerange"] = {"start": tgt_start_us, "duration": dur_us}
+            fg_seg["volume"] = float(clip.get("volume", 0.0))
+            fg_seg["clip"]["scale"] = {"x": fit_scale, "y": fit_scale}
+            fg_seg["clip"]["transform"] = {"x": 0.0, "y": 0.0}
+            fit_blur_fg_track["segments"].append(fg_seg)
+
+            overlay_scale, overlay_tx, overlay_ty = fit_scale, 0.0, 0.0
         else:
             scale, tx, ty = compute_fill_transform(
                 cx=float(clip.get("cx", 0.5)),
@@ -317,51 +425,42 @@ def generate_draft(
                 canvas_w=canvas_w,
                 canvas_h=canvas_h,
             )
-            use_canvas_blur = False
+            mat_id, refs = make_video_bundle(
+                src_path=src_path,
+                duration_us=max(src_dur_us, src_start_us + dur_us),
+                width=src_w,
+                height=src_h,
+                mat_type="video",
+                add_blur_effect=False,
+                add_blur_mask=False,
+            )
+            seg = copy.deepcopy(snippets["video_segment"])
+            seg["id"] = new_uuid()
+            seg["material_id"] = mat_id
+            seg["extra_material_refs"] = refs
+            seg["source_timerange"] = {"start": src_start_us, "duration": dur_us}
+            seg["target_timerange"] = {"start": tgt_start_us, "duration": dur_us}
+            seg["volume"] = float(clip.get("volume", 0.0))
+            seg["clip"]["scale"] = {"x": scale, "y": scale}
+            seg["clip"]["transform"] = {"x": tx, "y": ty}
+            seg["render_index"] = 0
+            seg["track_render_index"] = 0
+            v1_track["segments"].append(seg)
 
-        mat_id, refs = make_video_bundle(
-            src_path=src_path,
-            duration_us=max(src_dur_us, src_start_us + dur_us),
-            width=src_w,
-            height=src_h,
-            mat_type="video",
-            canvas_blur=use_canvas_blur,
-            blur_value=float(clip.get("bg_blur", 0.5)),
-        )
-        seg = copy.deepcopy(snippets["video_segment"])
-        seg["id"] = new_uuid()
-        seg["material_id"] = mat_id
-        seg["extra_material_refs"] = refs
-        seg["source_timerange"] = {"start": src_start_us, "duration": dur_us}
-        seg["target_timerange"] = {"start": tgt_start_us, "duration": dur_us}
-        seg["volume"] = float(clip.get("volume", 0.0))
-        seg["clip"]["scale"] = {"x": scale, "y": scale}
-        seg["clip"]["transform"] = {"x": tx, "y": ty}
-        seg["render_index"] = 0
-        seg["track_render_index"] = 0
-        v1_track["segments"].append(seg)
+            overlay_scale, overlay_tx, overlay_ty = scale, tx, ty
 
-        # Optional burned-in subtitle blur overlay (mirrors colleague CapCut workflow)
+        # Burned-in subtitle blur overlay (free basic blur enable_mask=false + common_mask)
         if clip.get("sub_blur", True):
-            sub_mask_cfg = clip.get("sub_blur_mask") or {
-                "width": 0.5,
-                "height": 0.14 if layout == "fit_blur" else 0.18,
-                "centerX": 0.0,
-                "centerY": -0.22 if layout == "fit_blur" else -0.78,
-                "rotation": 0.0,
-                "feather": 0.2,
-                "expansion": 0.0,
-                "roundCorner": 0.0,
-                "invert": False,
-                "aspectRatio": 1.0,
-            }
+            sub_mask_cfg = clip.get("sub_blur_mask") or default_sub_blur_mask_config(
+                layout=layout, fit_scale=fit_scale
+            )
             b_mat_id, b_refs = make_video_bundle(
                 src_path=src_path,
                 duration_us=max(src_dur_us, src_start_us + dur_us),
                 width=src_w,
                 height=src_h,
                 mat_type="video",
-                canvas_blur=False,
+                blur_value=float(clip.get("sub_blur_value", 0.5)),
                 add_blur_mask=True,
                 mask_cfg=sub_mask_cfg,
             )
@@ -372,18 +471,28 @@ def generate_draft(
             bseg["source_timerange"] = {"start": src_start_us, "duration": dur_us}
             bseg["target_timerange"] = {"start": tgt_start_us, "duration": dur_us}
             bseg["volume"] = 0.0
-            bseg["clip"]["scale"] = {"x": scale, "y": scale}
-            bseg["clip"]["transform"] = {"x": tx, "y": ty}
-            bseg["render_index"] = 1
-            bseg["track_render_index"] = 1
+            bseg["clip"]["scale"] = {"x": overlay_scale, "y": overlay_scale}
+            bseg["clip"]["transform"] = {"x": overlay_tx, "y": overlay_ty}
             blur_track["segments"].append(bseg)
 
     total_frames = max(1, cur_frame)
     total_us = frame_to_us(total_frames, fps)
     dc["duration"] = total_us
 
+    # Enforce exact video track ordering:
+    # tracks[0] (main), fit_blur_fg (immediately above tracks[0]), sub_blur_overlay (above both)
     tracks: list[dict[str, Any]] = [v1_track]
+    if fit_blur_fg_track["segments"]:
+        fg_idx = len(tracks)
+        for seg in fit_blur_fg_track["segments"]:
+            seg["render_index"] = fg_idx
+            seg["track_render_index"] = fg_idx
+        tracks.append(fit_blur_fg_track)
     if blur_track["segments"]:
+        b_idx = len(tracks)
+        for seg in blur_track["segments"]:
+            seg["render_index"] = b_idx
+            seg["track_render_index"] = b_idx
         tracks.append(blur_track)
 
     # Subtitle track (T)
@@ -435,9 +544,7 @@ def generate_draft(
         name = Path(src_path).name
         src_dur_f = ms_to_frames(float(audio_spec["src_duration_ms"]), fps)
         src_dur_us = frame_to_us(src_dur_f, fps)
-        register_meta_material(
-            resolved, name, "extract_music", src_dur_us, local_src=src_path
-        )
+        register_meta_material(resolved, name, "extract_music", src_dur_us, local_src=src_path)
 
         in_f = ms_to_frames(float(audio_spec.get("in_ms", 0)), fps)
         raw_out_ms = float(audio_spec.get("out_ms", audio_spec["src_duration_ms"]))
@@ -523,7 +630,6 @@ def generate_draft(
             width=l_w,
             height=l_h,
             mat_type="photo",
-            canvas_blur=False,
         )
         lseg = copy.deepcopy(snippets["video_segment"])
         lseg["id"] = new_uuid()
@@ -537,7 +643,7 @@ def generate_draft(
             "x": float(logo_spec.get("tx", -0.77)),
             "y": float(logo_spec.get("ty", 0.44)),
         }
-        lseg["render_index"] = 2
+        lseg["render_index"] = l_idx
         lseg["track_render_index"] = l_idx
         lseg["track_attribute"] = 4
         logo_track["segments"].append(lseg)
@@ -545,12 +651,18 @@ def generate_draft(
 
     dc["tracks"] = tracks
 
-    # Populate draft_meta_info.json
-    root_norm = capcut_root_hint.replace("\\", "/").rstrip("/")
+    # Populate draft_meta_info.json dynamically from resolved output dir
+    if capcut_root_hint is not None:
+        root_norm = capcut_root_hint.replace("\\", "/").rstrip("/")
+        fold_norm = f"{root_norm}/{draft_name}"
+    else:
+        root_norm = resolved_out.parent.as_posix()
+        fold_norm = resolved_out.as_posix()
+
     dm["draft_id"] = draft_id
     dm["draft_name"] = draft_name
     dm["draft_root_path"] = root_norm
-    dm["draft_fold_path"] = f"{root_norm}/{draft_name}"
+    dm["draft_fold_path"] = fold_norm
     dm["tm_duration"] = total_us
     dm["tm_draft_create"] = now_us
     dm["tm_draft_modified"] = now_us
@@ -638,8 +750,7 @@ def main() -> int:
     spec = json.loads(args.spec_json.read_text(encoding="utf-8"))
     out = generate_draft(spec, args.template_dir, args.out_dir, embed_media=args.embed_media)
     print(
-        f"[generator] Wrote draft: {out} "
-        f"(fps={spec.get('fps', 30)}, embedded={args.embed_media})"
+        f"[generator] Wrote draft: {out} (fps={spec.get('fps', 30)}, embedded={args.embed_media})"
     )
     if math.isnan(0.0):  # pragma: no cover
         return 1

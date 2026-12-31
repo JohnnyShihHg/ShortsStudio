@@ -43,7 +43,7 @@
       "items": { "$ref": "#/$defs/mediaAsset" }
     },
     "sources": {
-      "type": "object",
+      "type": ["object", "null"],
       "additionalProperties": { "$ref": "#/$defs/rootRef" }
     },
     "stages": {
@@ -52,7 +52,7 @@
       "additionalProperties": { "$ref": "#/$defs/stageState" }
     },
     "asset_requests": {
-      "type": "array",
+      "type": ["array", "null"],
       "items": { "$ref": "#/$defs/assetRequest" }
     },
     "created_by": { "type": "string", "minLength": 1 },
@@ -62,7 +62,7 @@
     "relativePath": {
       "type": "string",
       "minLength": 1,
-      "pattern": "^(?![A-Za-z]:)(?![\\\\/]).+$"
+      "pattern": "^(?![A-Za-z]:)(?![\\\\/])(?!.*(?:^|[\\\\/])\\.\\.(?:$|[\\\\/])).+$"
     },
     "rootRef": {
       "type": "object",
@@ -83,19 +83,19 @@
         "path": { "$ref": "#/$defs/relativePath" },
         "kind": { "enum": ["master", "external_video", "still", "audio"] },
         "origin": { "enum": ["master", "external", "ai_generated"] },
-        "fingerprint": { "type": "string" },
-        "duration_ms": { "type": "integer", "minimum": 0 },
-        "width": { "type": "integer", "minimum": 1 },
-        "height": { "type": "integer", "minimum": 1 },
-        "fps": { "type": "number", "exclusiveMinimum": 0 },
+        "fingerprint": { "type": ["string", "null"] },
+        "duration_ms": { "type": ["integer", "null"], "minimum": 0 },
+        "width": { "type": ["integer", "null"], "minimum": 1 },
+        "height": { "type": ["integer", "null"], "minimum": 1 },
+        "fps": { "type": ["number", "null"], "exclusiveMinimum": 0 },
         "provenance": {
-          "type": "object",
+          "type": ["object", "null"],
           "additionalProperties": false,
           "properties": {
-            "tool": { "type": "string" },
-            "prompt": { "type": "string" },
-            "created_by": { "type": "string" },
-            "request_id": { "type": "string" }
+            "tool": { "type": ["string", "null"] },
+            "prompt": { "type": ["string", "null"] },
+            "created_by": { "type": ["string", "null"] },
+            "request_id": { "type": ["string", "null"] }
           }
         }
       }
@@ -105,7 +105,7 @@
       "additionalProperties": false,
       "required": ["state"],
       "properties": {
-        "state": { "enum": ["pending", "active", "review", "done", "stale"] },
+        "state": { "enum": ["pending", "active", "done", "stale"] },
         "artifact": { "type": ["string", "null"] }
       }
     },
@@ -119,13 +119,20 @@
         "need": { "type": "string", "minLength": 1 },
         "duration_ms": { "type": "integer", "minimum": 1 },
         "aspect": { "enum": ["9:16", "16:9", "1:1"] },
-        "style": { "enum": ["anime", "photoreal", "other"] },
+        "style": { "type": ["string", "null"], "enum": ["anime", "photoreal", "other", null] },
+        "reference_frames": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/relativePath" },
+          "default": []
+        },
         "suggested_prompt": {
-          "type": "object",
+          "type": ["object", "null"],
           "additionalProperties": false,
           "properties": {
-            "video_en": { "type": "string" },
-            "image_zh": { "type": "string" }
+            "image_prompt": { "type": ["string", "null"] },
+            "veo_lite_prompt": { "type": ["string", "null"] },
+            "image_zh": { "type": ["string", "null"] },
+            "video_en": { "type": ["string", "null"] }
           }
         },
         "status": { "enum": ["open", "fulfilled", "cancelled"] }

@@ -4,29 +4,51 @@
   "schema": 1,
   "series": "demo-story-series",
   "params": {
-    "target_ms": 40000,
+    "target_ms": 55000,
+    "max_ms": 180000,
     "tolerance_ms": 3000,
     "taxonomy": "ai-story",
     "narration_skill": "story-narration",
-    "pacing": "standard"
+    "pacing": "standard",
+    "outputs": ["capcut_draft", "video_9x16", "srt"]
   },
   "background": [
     { "stage": "ingest" }
   ],
   "stages": [
-    { "id": "narrate", "stage": "narrate", "owner": "human_with_ai", "gate": "approve" },
+    { "id": "narrate", "stage": "narrate", "owner": "human_with_ai", "gate": "none" },
     { "id": "voice", "stage": "voice", "owner": "human", "gate": "none" },
-    { "id": "storyboard", "stage": "storyboard", "owner": "ai", "gate": "none" },
-    { "id": "arrange", "stage": "arrange", "owner": "human_with_ai", "gate": "approve" },
+    { "id": "arrange", "stage": "arrange", "owner": "human_with_ai", "gate": "none" },
     {
       "id": "deliver",
       "stage": "deliver",
       "owner": "system",
       "gate": "none",
       "params": {
-        "outputs": ["capcut_draft", "srt"],
+        "outputs": ["capcut_draft", "video_9x16", "srt"],
         "post_steps": []
       }
     }
-  ]
+  ],
+  "buttons": {
+    "narrate": [
+      {
+        "id": "draft",
+        "label": "AI 擬口白",
+        "prompt": "依 story-narration 規則，從劇本擬一版 Short 口白"
+      },
+      {
+        "id": "shorter",
+        "label": "再短一點",
+        "prompt": "刪減到估計長度落在目標內，保留結尾懸念"
+      }
+    ],
+    "arrange": [
+      {
+        "id": "rebalance",
+        "label": "重選候選鏡",
+        "prompt": "依目前節奏與口白氛圍調整候選鏡頭"
+      }
+    ]
+  }
 }

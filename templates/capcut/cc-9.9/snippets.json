@@ -789,7 +789,7 @@
     "algorithm_artifact_path": "",
     "disable_effect_faces": [],
     "covering_relation_change": 0,
-    "enable_mask": true,
+    "enable_mask": false,
     "effect_mask": [],
     "enable_video_mask_stroke": true,
     "enable_video_mask_shadow": true,

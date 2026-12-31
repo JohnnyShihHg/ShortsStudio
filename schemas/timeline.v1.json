@@ -32,7 +32,20 @@
       "required": ["V1", "V2", "A1", "A2", "A3", "T"],
       "properties": {
         "V1": { "type": "array", "items": { "$ref": "#/$defs/videoClip" } },
-        "V2": { "type": "array", "items": { "$ref": "#/$defs/videoClip" } },
+        "V2": {
+          "type": "array",
+          "items": {
+            "allOf": [
+              { "$ref": "#/$defs/videoClip" },
+              {
+                "required": ["at_ms"],
+                "properties": {
+                  "at_ms": { "type": "integer", "minimum": 0 }
+                }
+              }
+            ]
+          }
+        },
         "A1": { "type": "array", "items": { "$ref": "#/$defs/audioClip" } },
         "A2": { "type": "array", "items": { "$ref": "#/$defs/audioClip" } },
         "A3": { "type": "array", "items": { "$ref": "#/$defs/audioClip" } },
@@ -40,7 +53,7 @@
       }
     },
     "links": {
-      "type": "array",
+      "type": ["array", "null"],
       "items": {
         "type": "object",
         "additionalProperties": false,
@@ -72,7 +85,17 @@
     "relativePath": {
       "type": "string",
       "minLength": 1,
-      "pattern": "^(?![A-Za-z]:)(?![\\\\/]).+$"
+      "pattern": "^(?![A-Za-z]:)(?![\\\\/])(?!.*(?:^|[\\\\/])\\.\\.(?:$|[\\\\/])).+$"
+    },
+    "mediaRangeSrc": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["asset_id", "in_ms", "out_ms"],
+      "properties": {
+        "asset_id": { "type": "string", "minLength": 1 },
+        "in_ms": { "type": "integer", "minimum": 0 },
+        "out_ms": { "type": "integer", "minimum": 1 }
+      }
     },
     "cropKey": {
       "type": "object",
@@ -85,34 +108,72 @@
         "zoom": { "type": "number", "exclusiveMinimum": 0 }
       }
     },
+    "cropShot": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["shot_id", "in_ms", "out_ms", "cx", "cy", "zoom"],
+      "properties": {
+        "shot_id": { "type": "string", "minLength": 1 },
+        "in_ms": { "type": "integer", "minimum": 0 },
+        "out_ms": { "type": "integer", "minimum": 1 },
+        "layout": {
+          "type": ["string", "null"],
+          "enum": ["fill", "fit_blur", "fit_black", null]
+        },
+        "cx": { "type": "number", "minimum": 0, "maximum": 1 },
+        "cy": { "type": "number", "minimum": 0, "maximum": 1 },
+        "zoom": { "type": "number", "exclusiveMinimum": 0 },
+        "fit_zoom": { "type": ["number", "null"], "minimum": 1.0, "maximum": 3.5 }
+      }
+    },
     "cropSpec": {
       "type": "object",
       "additionalProperties": false,
       "required": ["mode"],
       "properties": {
-        "mode": { "enum": ["center", "manual", "keyframes", "per_shot"] },
-        "cx": { "type": "number", "minimum": 0, "maximum": 1 },
-        "cy": { "type": "number", "minimum": 0, "maximum": 1 },
-        "zoom": { "type": "number", "exclusiveMinimum": 0 },
+        "mode": { "enum": ["center", "manual", "keyframes", "shots"] },
+        "cx": { "type": ["number", "null"], "minimum": 0, "maximum": 1 },
+        "cy": { "type": ["number", "null"], "minimum": 0, "maximum": 1 },
+        "zoom": { "type": ["number", "null"], "exclusiveMinimum": 0 },
         "keys": {
-          "type": "array",
-          "items": { "$ref": "#/$defs/cropKey" }
+          "anyOf": [
+            { "type": "array", "items": { "$ref": "#/$defs/cropKey" } },
+            { "type": "null" }
+          ]
         },
-        "per_shot": {
-          "type": "array",
-          "items": {
-            "type": "object",
-            "additionalProperties": false,
-            "required": ["in_ms", "out_ms", "cx", "cy", "zoom"],
-            "properties": {
-              "in_ms": { "type": "integer", "minimum": 0 },
-              "out_ms": { "type": "integer", "minimum": 1 },
-              "cx": { "type": "number", "minimum": 0, "maximum": 1 },
-              "cy": { "type": "number", "minimum": 0, "maximum": 1 },
-              "zoom": { "type": "number", "exclusiveMinimum": 0 }
-            }
-          }
+        "shots": {
+          "anyOf": [
+            { "type": "array", "items": { "$ref": "#/$defs/cropShot" } },
+            { "type": "null" }
+          ]
         }
+      }
+    },
+    "clipCandidate": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["asset_id", "in_ms", "out_ms", "score"],
+      "properties": {
+        "asset_id": { "type": "string", "minLength": 1 },
+        "in_ms": { "type": "integer", "minimum": 0 },
+        "out_ms": { "type": "integer", "minimum": 1 },
+        "score": { "type": "number" },
+        "reason": { "type": ["string", "null"] },
+        "tags": {
+          "type": "object",
+          "additionalProperties": { "type": "string" },
+          "default": {}
+        }
+      }
+    },
+    "clipProposal": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["src"],
+      "properties": {
+        "src": { "$ref": "#/$defs/mediaRangeSrc" },
+        "layout": { "type": ["string", "null"] },
+        "reason": { "type": ["string", "null"] }
       }
     },
     "videoClip": {
@@ -121,24 +182,28 @@
       "required": ["clip_id", "src", "layout", "crop", "fx", "locked", "by"],
       "properties": {
         "clip_id": { "type": "string", "minLength": 1 },
-        "beat_id": { "type": "string" },
+        "beat_id": { "type": ["string", "null"] },
         "covers": {
-          "type": "array",
+          "type": ["array", "null"],
           "items": { "type": "string", "minLength": 1 }
         },
-        "at_ms": { "type": "integer", "minimum": 0 },
-        "src": {
-          "type": "object",
-          "additionalProperties": false,
-          "required": ["asset_id", "in_ms", "out_ms"],
-          "properties": {
-            "asset_id": { "type": "string", "minLength": 1 },
-            "in_ms": { "type": "integer", "minimum": 0 },
-            "out_ms": { "type": "integer", "minimum": 1 }
-          }
-        },
+        "at_ms": { "type": ["integer", "null"], "minimum": 0 },
+        "src": { "$ref": "#/$defs/mediaRangeSrc" },
+        "speed": { "type": "number", "exclusiveMinimum": 0, "maximum": 4.0, "default": 1.0 },
         "layout": { "enum": ["fill", "fit_blur", "fit_black"] },
+        "fit_zoom": { "type": ["number", "null"], "minimum": 1.0, "maximum": 3.5 },
         "crop": { "$ref": "#/$defs/cropSpec" },
+        "candidates": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/clipCandidate" },
+          "default": []
+        },
+        "proposal": {
+          "anyOf": [
+            { "$ref": "#/$defs/clipProposal" },
+            { "type": "null" }
+          ]
+        },
         "fx": {
           "type": "object",
           "additionalProperties": false,
@@ -146,19 +211,24 @@
           "properties": {
             "sub_blur": { "enum": ["auto", "off", "manual"] },
             "blur_box": {
-              "type": "object",
-              "additionalProperties": false,
-              "required": ["y", "h"],
-              "properties": {
-                "y": { "type": "number", "minimum": 0, "maximum": 1 },
-                "h": { "type": "number", "exclusiveMinimum": 0, "maximum": 1 }
-              }
+              "anyOf": [
+                {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": ["y", "h"],
+                  "properties": {
+                    "y": { "type": "number", "minimum": 0, "maximum": 1 },
+                    "h": { "type": "number", "exclusiveMinimum": 0, "maximum": 1 }
+                  }
+                },
+                { "type": "null" }
+              ]
             }
           }
         },
         "locked": { "type": "boolean" },
         "by": { "enum": ["ai", "user", "system"] },
-        "reason": { "type": "string" }
+        "reason": { "type": ["string", "null"] }
       }
     },
     "audioClip": {
@@ -187,21 +257,14 @@
                 "path": { "$ref": "#/$defs/relativePath" }
               }
             },
-            {
-              "type": "object",
-              "additionalProperties": false,
-              "required": ["asset_id", "in_ms", "out_ms"],
-              "properties": {
-                "asset_id": { "type": "string", "minLength": 1 },
-                "in_ms": { "type": "integer", "minimum": 0 },
-                "out_ms": { "type": "integer", "minimum": 1 }
-              }
-            }
+            { "$ref": "#/$defs/mediaRangeSrc" }
           ]
         },
         "at_ms": { "type": "integer", "minimum": 0 },
-        "gain_db": { "type": "number" },
-        "duck_under": { "type": "string" }
+        "gain_db": { "type": ["number", "null"] },
+        "duck_under": { "type": ["string", "null"] },
+        "fade_in_ms": { "type": "integer", "minimum": 0, "default": 0 },
+        "fade_out_ms": { "type": "integer", "minimum": 0, "default": 0 }
       }
     },
     "captionTrackRef": {

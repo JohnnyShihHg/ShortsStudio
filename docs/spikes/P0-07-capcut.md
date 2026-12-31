@@ -1,8 +1,8 @@
-# P0-07a 剪映草稿逆向解析、骨架範本與測試草稿產生報告
+# P0-07a / P0-07c 剪映草稿逆向解析、骨架範本與免費版零 VIP 測試草稿報告
 
-- 日期：2026-12-30
-- 狀態：P0-07a 完成（待 `P0-07b` 於同事電腦實機開啟驗證）
-- 產出：`templates/capcut/cc-9.9/`、`spikes/capcut/{parser,generator,verify_spike}.py`、`spikes/capcut/out/ShortsStudio-Test-v1/`（不進 git）
+- 日期：2026-12-30（P0-07a）／2026-12-31（P0-07c 免費版零 VIP 修正）
+- 狀態：P0-07c 完成（待 `P0-07b` 於同事免費版電腦實機開啟驗證）
+- 產出：`templates/capcut/cc-9.9/`、`spikes/capcut/{parser,generator,verify_spike}.py`、`engine/tests/test_capcut_spike.py`、`spikes/capcut/out/ShortsStudio-Test-v1/`（不進 git）
 
 ## 1. 解析對象與環境摘要
 
@@ -93,3 +93,23 @@
    - [ ] 第 2 段 `fit_blur` 上下是否出現模糊背景（若僅黑邊，改採雙軌模式）
    - [ ] 3 段下方是否正確套用「模糊＋鏡面遮罩」（確認同事機快取有 `7399464929830423813` 與 `7374021024985125377`）
    - [ ] 3 句中文字幕位置與描邊正常、A2 配樂尾段有 1.5s 淡出、台標軌可一鍵隱藏／顯示
+
+---
+
+## 6. `P0-07c` 剪映免費版（6.0～10.0）零 VIP 與半放大雙軌修正（2026-12-31）
+
+依 `ADR-0010` 剪輯同事訪談回饋，於 `P0-07c` 對 `templates/capcut/cc-9.9/snippets.json` 與 `spikes/capcut/{generator,parser,verify_spike}.py` 進行四項硬性修正並以 TDD 驗證通過：
+
+1. **零 VIP 特效鎖（`enable_mask: false`）**：
+   - 修正 `templates/capcut/cc-9.9/snippets.json` 預設 `blur_video_effect.enable_mask = false`，並在 `generator.py` 強制所有 `materials.video_effects[]` 皆設 `enable_mask = false`。
+   - 燒入字幕模糊遮罩改為：**`sub_blur_overlay` 疊加軌複製同段影片 ＋ 基礎免費模糊特效（`7399464929830423813`, `enable_mask: false`）＋ 片段級 `common_mask`（`7374021024985125377` 鏡面蒙版）**，不觸發免費版付費特效蒙版鎖。
+2. **廢除 `scale = 1.0` 與 `canvas_blur`，改為半放大雙軌（`fit_blur`）**：
+   - **軌道順序硬性固定**：
+     - `tracks[0]`（`flag: 0` 主軌）：維持 100% 無縫相接；`fill` 段放裁切放大畫面（`scale >= 3.16049`），`fit_blur` 段放**滿版放大背景（`scale >= 3.16049` ＋ 免費模糊特效 `enable_mask: false`、無 `common_mask`、`volume = 0.0`）**。
+     - `tracks[1]`（`fit_blur_fg`, `flag: 2`，緊接於 `tracks[0]` 上方）：僅放 `fit_blur` 的**半放大置中主畫面（預設 `scale = 2.0`，可調範圍 `1.6–2.4`、`transform = (0, 0)`）**。
+     - `tracks[2]`（`sub_blur_overlay`, `flag: 2`，位於前兩軌上方）：`scale` 與 `transform` 對齊當段前景（`fill` 對齊 `>= 3.16049` 並用 `centerY: -0.78, height: 0.18`；`fit_blur` 對齊 `fit_scale ≈ 2.0` 並依比例設 `centerY ≈ -0.4936, height: 0.14`）。
+3. **動態 `draft_meta_info.json` 路徑與雙代同步**：
+   - `draft_root_path` 與 `draft_fold_path` 改依輸出目錄解析結果動態填入（移除 `<user>` 假路徑）；根目錄 `draft_content.json` 與 `Timelines/<id>/draft_content.json` 維持位元組完全一致。
+4. **驗證器與 TDD 測試補強**：
+   - `parser.py` `verify_draft()` 新增強制斷言：拒絕任何 `video_effects.enable_mask == True`、拒絕任何 `canvas_blur`、拒絕 9:16 畫布內出現 `16:9` 影片 `scale == 1.0`，並檢查軌道順序與動態路徑。
+   - 新增 `engine/tests/test_capcut_spike.py`（4 項測試，涵蓋預設零 VIP、雙軌順序、`fit_scale` 可調與 `--verify` 反向拒絕測試）並重新產出 `spikes/capcut/out/ShortsStudio-Test-v1/` 驗證全綠。
